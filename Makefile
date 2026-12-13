@@ -1,4 +1,4 @@
-# Run all testbenches with Icarus Verilog:  make        (or: make tb_uart)
+# Run all testbenches with Icarus Verilog:  make        (or: make tb_uart, make rut1)
 IVERILOG ?= iverilog
 VVP      ?= vvp
 RTL  := $(wildcard rtl/ttl/*.v rtl/ttl/extra/*.v rtl/mem/*.v rtl/uart/*.v rtl/misc/*.v rtl/sync/*.v rtl/boards/*.v)
@@ -20,6 +20,9 @@ $(TBS): %: tb/%.v $(RTL)
 	$(IVERILOG) -g2005 -Wall -Wno-timescale -I tb -o build/$@.vvp tb/$@.v $(RTL)
 	cd tb && $(VVP) -n ../build/$@.vvp
 
+# RUT1 sheet: self-checking test, then the GTKWave dump.  make rut1
+rut1: tb_rut1 wave
+
 # Waveforms for GTKWave: make wave [WAVE_ARGS="+ms=40 +ports"] [WAVE_FMT=fst]
 WAVE_FMT  ?= vcd
 WAVE_ARGS ?=
@@ -32,4 +35,4 @@ wave: tb/tb_rut1_wave.v $(RTL)
 clean:
 	rm -rf build
 
-.PHONY: all clean wave $(TBS)
+.PHONY: all clean wave rut1 $(TBS)
