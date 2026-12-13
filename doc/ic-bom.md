@@ -35,7 +35,7 @@ designator E1 to E46 on the RUT board and E1 to E52 on the DP board was found.
 | 2102 | 1K x 1 static RAM |  | 14 |  |  |  | 14 | rtl/mem/i2102.v, rtl/sync/i2102_sync.v |
 | PROM | Microcode PROM 512 x 4 (6306A class) | 4 |  |  |  |  | 4 | rtl/mem/prom.v |
 | 2608 | 1K x 8 mask ROM (char gen 23-002B4) |  |  |  | 1 |  | 1 | rtl/mem/prom.v |
-| 1402 | UART (TR1402A / AY-5-1013) | 1 |  |  |  |  | 1 | rtl/uart/ay51013.v |
+| 1402 | UART (TR1402A / AY-5-1013) | 1 |  |  |  |  | 1 | rtl/uart/tr1402.v (sync: tr1402_sync.v); also ay51013.v |
 | 1488 | RS-232 driver |  |  |  |  | 1 | 1 | rtl/misc/mc1488.v |
 | 1489 | RS-232 receiver |  |  |  |  | 1 | 1 | rtl/misc/mc1489.v |
 | OSC | 13.824 MHz crystal oscillator module | 1 |  |  |  |  | 1 | rtl/misc/osc.v |

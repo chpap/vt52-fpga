@@ -2,7 +2,8 @@
 // Checks the output timing (H about 30.72 kHz, V = the VT52 frame rate, sync
 // widths) and that every VT52 line comes out twice: the two output lines
 // shown during VT52 line N+1 must have the same lit pixels as VT52 line N,
-// in the same places (compared as a per-line signature).
+// in the same places (compared as a per-line signature). The screen RAM is
+// filled with text at 35 ms, so the last frames carry real characters.
 `timescale 1ns/1ps
 `ifndef MS
 `define MS 60
@@ -14,11 +15,12 @@ module tb_vga;
   always #(500.0 / 27.648) CLK = ~CLK;
 
   wire SYNC_L, VERT_H, VID, H_FLY_H;
+  wire [6:0] AC;
   vt52_sync S (
     .CLK(CLK), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
-    .CD(7'b1011001), .CSF_L(1'b0), .CCF_L(1'b0), .COP_L(1'b1), .KEY_UP_H(1'b1),
+    .CSF_L(1'b1), .CCF_L(1'b1), .COP_L(1'b1), .KEY_UP_H(|AC[6:3]),
     .REC_DATA_H(1'b1), .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1),
-    .SYNC_L(SYNC_L), .VERT_H(VERT_H), .VID_Z_H(VID), .H_FLY_H(H_FLY_H)
+    .SYNC_L(SYNC_L), .VERT_H(VERT_H), .VID_Z_H(VID), .H_FLY_H(H_FLY_H), .AC(AC)
   );
 
   wire VGA_VID, VGA_HS, VGA_VS;
@@ -80,6 +82,11 @@ module tb_vga;
     end
     prev_n = last_in_n; prev_sig = last_in_sig;
   end
+
+  // Text on the screen: fill the RAM once the firmware has cleared it.
+  `include "fill_screen.vh"
+  `FILL_SCREEN_TASK(fill, S)
+  initial #(35_000_000) fill;
 
   initial begin
     #(5_000_000); nout0 = nout; nin0 = nin;

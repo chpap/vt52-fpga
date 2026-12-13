@@ -28,7 +28,6 @@ module tb_vt52_sync;
 
   // ---- shared inputs
   reg CSF_L = `CSF_INIT, CCF_L = `CSF_INIT, KEY_UP_H = `KEY_INIT;
-  reg [6:0] CD = 7'b1011001;
 
   // ---- async reference
   wire [9:0] a_pc;  wire [7:0] a_rom;  wire [6:0] a_ac, a_x, a_di;  wire [4:0] a_y, a_b;
@@ -37,7 +36,7 @@ module tb_vt52_sync;
   vt52 A (
     .OSC(OSC), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
     .TE(a_te), .HORIZ_L(a_horiz), .INIT_L(a_init_l), .VID_Z_H(a_vid),
-    .CD(CD), .CSF_L(CSF_L), .CCF_L(CCF_L), .COP_L(1'bz), .KEY_UP_H(KEY_UP_H),
+    .CSF_L(CSF_L), .CCF_L(CCF_L), .COP_L(1'bz), .KEY_UP_H(KEY_UP_H),
     .AC(a_ac), .DI(a_di), .B(a_b), .X(a_x), .Y(a_y), .X8(a_x8),
     .MODE1_L(a_mode1_l), .DP2_LD_RAM_L(a_ld_ram_l),
     .A(a_rom[7]), .BB(a_rom[6]), .BC(a_rom[5]), .D(a_rom[4]), .E(a_rom[3]),
@@ -51,7 +50,7 @@ module tb_vt52_sync;
   vt52_sync S (
     .CLK(CLK), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
     .TE(s_te), .HORIZ_L(s_horiz), .INIT_L(s_init_l), .VID_Z_H(s_vid),
-    .CD(CD), .CSF_L(CSF_L), .CCF_L(CCF_L), .COP_L(1'b1), .KEY_UP_H(KEY_UP_H),
+    .CSF_L(CSF_L), .CCF_L(CCF_L), .COP_L(1'b1), .KEY_UP_H(KEY_UP_H),
     .AC(s_ac), .DI(s_di), .B(s_b), .X(s_x), .Y(s_y), .X8(s_x8),
     .MODE1_L(s_mode1_l), .DP2_LD_RAM_L(s_ld_ram_l),
     .A(s_rom[7]), .BB(s_rom[6]), .BC(s_rom[5]), .D(s_rom[4]), .E(s_rom[3]),
@@ -90,6 +89,13 @@ module tb_vt52_sync;
     wa[nwa] = {A.dp3_page1_sel_l, a_ra, a_di}; nwa = nwa + 1; end
   always @(posedge s_ld_ram_l) if (nws < N) begin
     ws[nws] = {S.dp3_page1_sel_l, s_ra, s_di}; nws = nws + 1; end
+
+  // Text on both screens, so that the video comparison sees characters
+  // (the firmware has cleared the screen by then).
+  `include "fill_screen.vh"
+  `FILL_SCREEN_TASK(fill_a, A)
+  `FILL_SCREEN_TASK(fill_s, S)
+  initial begin #(15_000_000); fill_a; fill_s; end
 
   integer i, off, best, nmis, nwmis, n, first;
   initial begin
@@ -132,7 +138,7 @@ module tb_vt52_sync;
     $display("  lines %0d / %0d, video dots %0d / %0d, 9600 period %.1f / %.1f ns, 110 period %.0f / %.0f ns",
              nh_a, nh_s, nv_a, nv_s, pa96, ps96, pa110, ps110);
     `CHECK(nh_s >= nh_a - 1 && nh_s <= nh_a + 1, "same number of scan lines")
-    `CHECK(nv_a > 1000 && nv_s > nv_a * 0.99 && nv_s < nv_a * 1.01, "same video output")
+    `CHECK(nv_a > 500 && nv_s > nv_a * 0.99 && nv_s < nv_a * 1.01, "same video output")
     `CHECK(ps96 > pa96 * 0.97 && ps96 < pa96 * 1.03, "9600 baud period")
     `CHECK(ps110 > pa110 * 0.97 && ps110 < pa110 * 1.03, "110 baud period")
     `DONE(`TB_NAME)

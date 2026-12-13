@@ -20,8 +20,10 @@
 //   DP3 -> DP1:   X0..X6, Y0..Y3, PAGE 1/2 SEL L, CURSOR H
 //   DP3 -> RUT2:  AC0..AC6;  RUT2 -> DP3: B0..B4
 //   DP3 -> DP2:   AC<RAM, AC=RAM, ADX, TAB
+//   DP1, DP3 -> CHARGEN: DO0..DO6, AC0..AC2;  CHARGEN -> DP3: CD0..CD6
 //
 // Switch and jumper settings are passed down as parameters (see each sheet).
+// The character generator board (5411815, chargen.v) is wired in too.
 // The E1 13.824 MHz crystal oscillator is outside, on the OSC input, so that a
 // simulation can use the osc model and an FPGA can feed it from a PLL.
 
@@ -44,7 +46,9 @@ module vt52 #(
   parameter ROM_E29 = "../roms/23-124a9.hex",
   parameter ROM_E26 = "../roms/23-125a9.hex",
   parameter ROM_E37 = "../roms/23-126a9.hex",
-  parameter ROM_E21 = "../roms/23-127a9.hex"
+  parameter ROM_E21 = "../roms/23-127a9.hex",
+  // character generator
+  parameter ROM_CG  = "../roms/23-002b4.hex"
 ) (
   // ---- E1 oscillator output (13.824 MHz)
   input  wire OSC,
@@ -67,8 +71,8 @@ module vt52 #(
   output wire HZ60_J,           // J1-14
   output wire INIT_L,           // J6-4
   output wire VID_Z_H,          // J1-20, 21: video out (DP3)
-  // ---- character generator (J3/J5 of DP3)
-  input  wire [6:0] CD,         // CD0..CD6 dots
+  // ---- character generator board (J3/J5 of DP3), brought out for test
+  output wire [6:0] CD,         // CD0..CD6 dots (low = lit)
   // ---- jump condition inputs (DP2)
   input  wire CSF_L,            // PSCJ
   input  wire CCF_L,            // PRQJ
@@ -200,5 +204,8 @@ module vt52 #(
     .DP3_AC_LT_RAM(ac_lt_ram), .DP3_AC_EQ_RAM(ac_eq_ram), .DP3_ADX(adx), .DP3_TAB(tab),
     .X(X), .Y(Y), .X8(X8)
   );
+
+  // ---------------------------------------------------------------- character generator board
+  chargen #(.ROM_E1(ROM_CG)) CG (.AC(AC[2:0]), .DO(DO), .CD(CD));
 
 endmodule

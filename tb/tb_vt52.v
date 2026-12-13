@@ -24,7 +24,6 @@ module tb_vt52;
 
   reg  R_INIT_H = 1'b0;
   reg  CSF_L = 1'b0, CCF_L = 1'b0, KEY_UP_H = 1'b1;
-  reg  [6:0] CD = 7'b0101010;
   wire [6:0] AC, DI, DO, X;
   wire [4:0] B, Y;
   wire [9:0] PC;
@@ -45,7 +44,7 @@ module tb_vt52;
     .EN_CYCLE_L(EN_CYCLE_L), .HORIZ_L(HORIZ_L), .SYNC_L(SYNC_L), .H_FLY_H(H_FLY_H),
     .VERT_H(VERT_H), .TSC_L(TSC_L), .AUTO_INC_X_H(AUTO_INC_X_H), .VSR_LD_H(VSR_LD_H),
     .CURSOR_LD_H(CURSOR_LD_H), .HZ60_J(HZ60_J), .INIT_L(INIT_L), .VID_Z_H(VID_Z_H),
-    .CD(CD), .CSF_L(CSF_L), .CCF_L(CCF_L), .COP_L(1'bz), .KEY_UP_H(KEY_UP_H),
+    .CSF_L(CSF_L), .CCF_L(CCF_L), .COP_L(1'bz), .KEY_UP_H(KEY_UP_H),
     .C_LD_L(C_LD_L), .CEN_L(CEN_L), .GRAPHIC_L(GRAPHIC_L), .BELL_L(BELL_L),
     .AC(AC), .DI(DI), .DO(DO), .B(B), .X(X), .Y(Y), .X8(X8),
     .MODE1_L(MODE1_L), .FLAG_L(FLAG_L), .DP2_LD_RAM_L(LD_RAM_L),

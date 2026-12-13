@@ -5,7 +5,8 @@
 // here by halving CLK. CTRL KEY L is an input (no bidirectional pins).
 //
 // It holds the ROM, UART & TIMING board (5411743), sheets rut1, rut2 and
-// rut3, and the DATA PATHS board (5411745), sheets DP1, DP2 and DP3, wired
+// rut3, the DATA PATHS board (5411745), sheets DP1, DP2 and DP3, and the
+// character generator board (5411815), wired
 // as in vt52.v (see there for the sheet-to-sheet nets). AC is driven by DP3;
 // CTRL KEY L is an input.
 
@@ -30,7 +31,9 @@ module vt52_sync #(
   parameter ROM_E29 = "../roms/23-124a9.hex",
   parameter ROM_E26 = "../roms/23-125a9.hex",
   parameter ROM_E37 = "../roms/23-126a9.hex",
-  parameter ROM_E21 = "../roms/23-127a9.hex"
+  parameter ROM_E21 = "../roms/23-127a9.hex",
+  // character generator
+  parameter ROM_CG  = "../roms/23-002b4.hex"
 ) (
   // ---- system clock, 2 x 13.824 MHz
   input  wire CLK,
@@ -53,8 +56,8 @@ module vt52_sync #(
   output wire HZ60_J,           // J1-14
   output wire INIT_L,           // J6-4
   output wire VID_Z_H,          // J1-20, 21: video out (DP3)
-  // ---- character generator (J3/J5 of DP3)
-  input  wire [6:0] CD,         // CD0..CD6 dots
+  // ---- character generator board (J3/J5 of DP3), brought out for test
+  output wire [6:0] CD,         // CD0..CD6 dots (low = lit)
   // ---- jump condition inputs (DP2)
   input  wire CSF_L,            // PSCJ
   input  wire CCF_L,            // PRQJ
@@ -196,5 +199,8 @@ module vt52_sync #(
     .DP3_AC_LT_RAM(ac_lt_ram), .DP3_AC_EQ_RAM(ac_eq_ram), .DP3_ADX(adx), .DP3_TAB(tab),
     .X(X), .Y(Y), .X8(X8)
   );
+
+  // ---------------------------------------------------------------- character generator board
+  chargen #(.ROM_E1(ROM_CG)) CG (.AC(AC[2:0]), .DO(DO), .CD(CD));
 
 endmodule
