@@ -1,8 +1,8 @@
 # Run all testbenches with Icarus Verilog:  make        (or: make tb_uart, make rut1)
 IVERILOG ?= iverilog
 VVP      ?= vvp
-RTL  := $(wildcard rtl/ttl/*.v rtl/ttl/extra/*.v rtl/mem/*.v rtl/uart/*.v rtl/misc/*.v rtl/sync/*.v rtl/boards/*.v)
-TBS  := tb_gates tb_msi_comb tb_counters tb_memory tb_uart tb_sync_equiv tb_rut1 tb_rut2 tb_rut3
+RTL  := $(wildcard rtl/*.v rtl/ttl/*.v rtl/ttl/extra/*.v rtl/mem/*.v rtl/uart/*.v rtl/misc/*.v rtl/sync/*.v rtl/boards/*.v)
+TBS  := tb_gates tb_msi_comb tb_counters tb_memory tb_uart tb_sync_equiv tb_rut1 tb_rut2 tb_rut3 tb_vt52
 
 all: $(TBS)
 
