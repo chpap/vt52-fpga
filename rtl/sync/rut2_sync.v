@@ -10,9 +10,8 @@
 // Edge connector pins (J1, J2, J4, J5) and cross-sheet signals are ports.
 //
 // Contents of the sheet:
-//   E44        TR1402A UART. Here an inactive black box (rtl/uart/tr1402_stub.v)
-//              with the TR1402A pin names; ay51013.v is a working model of the
-//              same pinout (the stub's header maps the names).
+//   E44        TR1402A UART (rtl/uart/tr1402_sync.v, ported from TR1602.vhd in vt100-fpga;
+//              rtl/uart/tr1402_stub.v is the inactive black box it replaced)
 //   S1, S2     baud-rate rotary switches (two wafers each), S3 parity/bit 8,
 //              S4 key click, W5 bit 8 mark/space, W6 even/odd parity
 //   E31,E35    receive path (on-line / off-line / local copy), transmit data,
@@ -164,7 +163,8 @@ module rut2_sync #(
   );
 
   // ---------------------------------------------------------------- E44 UART
-  tr1402_stub_sync E44 (
+  tr1402_sync E44 (
+    .CLK(CLK),
     .MR(RUT1_INIT_H),                                   // 21
     .CRL(HI), .PI(nb1_np), .SBS(two_sb),                // 34, 35, 36
     .WLS2(HI), .WLS1(nb1_np), .EPE(eps),                // 37, 38, 39

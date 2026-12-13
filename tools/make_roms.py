@@ -5,6 +5,11 @@ Sources (not stored in this repository):
   microcode: Intel-HEX files 124A9.HEX .. 127A9.HEX from
              https://github.com/larsbrinkhoff/terminal-simulator (vt52/rom/)
   chargen:   octal dump data/vt52rom.dat from https://github.com/fritzm/vt52 (MIT)
+             That dump has 0 for a lit dot, i.e. the dot pattern as it leaves the
+             7404 inverters of the character generator board (CD0-CD6). The 2608
+             itself holds the inverse (MAME's chargen_r inverts its dump for the
+             same reason), so 23-002b4.hex is written as the chip's contents:
+             1 = lit dot, D7 = 0 (unused on the VT52).
 Usage: python3 tools/make_roms.py MICROCODE_DIR CHARGEN_DAT OUT_DIR
 """
 import sys, os, zlib
@@ -34,9 +39,9 @@ def main(mdir, cgdat, out):
         with open(os.path.join(out, f"23-{part.lower()}.hex"), "w") as f:
             f.writelines(f"{v & 0xF:x}\n" for v in data)
     cg = [int(x, 8) for x in open(cgdat).read().split()]
-    print(f"chargen: {len(cg)} bytes (7-bit dump)")
+    print(f"chargen: {len(cg)} bytes (7-bit dump, inverted to the 2608's contents)")
     with open(os.path.join(out, "23-002b4.hex"), "w") as f:
-        f.writelines(f"{v:02x}\n" for v in cg)
+        f.writelines(f"{~v & 0x7F:02x}\n" for v in cg)
 
 if __name__ == "__main__":
     main(*sys.argv[1:4])

@@ -1,0 +1,121 @@
+// dp1.v -- VT52 DATA PATHS, MEMORY AND DECODERS board 5411745, sheet 2 of 5 ("DP1").
+//
+// Structural netlist traced from drawing MP00035 page 14 (D-CS-5411745-0-1
+// rev J). ICs are instances named by E-number; nets carry the schematic names.
+// Edge connector pins (J1, J2, J6, J7) and cross-sheet signals are ports.
+//
+// Contents of the sheet:
+//   E46..E52   2102 page 1 RAM (DP3-PAGE 1 SEL L), one chip per bit DI6..DI0
+//   E39..E45   2102 page 2 RAM (DP3-PAGE 2 SEL L), same bits; not fitted on the
+//              VT51 (parameter PAGE2 = 0)
+//   E38        74157 address mux: picks A0/A1/A4/A5 = Y3/Y2/X5/X4 for columns
+//              0-63, or 1/1/Y3/Y2 above (X6 set) or on the scratchpad rows (Y3 Y2 = 11)
+//   E32        74H50 section 2: E38 select = ~((Y2 & Y3) | X6)
+//   E33, E26   7495 memory buffer, loaded on the falling edge of T2H (pin 8,
+//              mode pin 6 held high by R13): RAM bits 3-6 -> DO3-DO6 (E33);
+//              bits 0-2 -> DO0-DO2 and DP3-CURSOR H -> DP1-B CURSOR H (E26)
+//
+// RAM pins: A0..A9 = 8, 4, 5, 6, 7, 2, 1, 16, 15, 14; R/W 3 (DP2-LD RAM L);
+// CE 13; DIN 11 (DI bus from J2); DOUT 12. Every RAM chip sees the same
+// address bus, so the order of the address lines on the pins does not change
+// the behaviour. The two chips of a bit share one DOUT net into the buffer;
+// with neither page selected it floats, and the 7495 input reads it high
+// (modelled with tri1).
+//
+// MAME's vt50.cpp (translate_xy) gives the same address map:
+//   columns 0-63:  y3 y2 y1 y0 x5 x4 x3 x2 x1 x0
+//   columns 64-79:  1  1 y1 y0 y3 y2 x3 x2 x1 x0   (and the scratchpad rows)
+// where its y0..y3 are this sheet's DP3-Y0..Y3 (the VT52's Y register bits
+// 1-4; Y bit 0 picks the page on DP3).
+
+`timescale 1ns/1ps
+
+module dp1 #(
+  parameter PAGE2 = 1                   // 0 = VT51 (E39..E45 not fitted)
+) (
+  // from DP3
+  input  wire DP3_PAGE1_SEL_L,
+  input  wire DP3_PAGE2_SEL_L,
+  input  wire [6:0] DP3_X,              // DP3-X0..X6
+  input  wire [3:0] DP3_Y,              // DP3-Y0..Y3
+  input  wire DP3_CURSOR_H,
+  // from DP2
+  input  wire DP2_LD_RAM_L,
+  // J1-9 from RUT1
+  input  wire T2H,
+  // J2: DI bus from RUT2 (RAM data in)
+  input  wire [6:0] DI,                 // J2-42,35,34,27,26,21,20 (DI0..DI6)
+  // J2 / J6 / J7: memory buffer
+  output wire [6:0] DO,                 // DO0..DO6
+  output wire DP1_B_CURSOR_H,
+  // test points
+  output wire DP1_A0, DP1_A1, DP1_A4, DP1_A5
+);
+
+  wire HI = 1'b1;
+  wire LO = 1'b0;
+
+  // ---------------------------------------------------------------- pull-ups
+  wire r10 = 1'b1;                      // R10 4.7K to +5 V (E38 A0, A3)
+  wire r13 = 1'b1;                      // R13 1K to +5 V (7495 MODE)
+  tri1 [6:0] ram_do;                    // RAM DOUT per bit; open TTL input reads 1
+
+  // ---------------------------------------------------------------- E32 74H50
+  // 4,5 = Y3, Y2; 2,3 = X6 -> 6 = E38 select (high: X/Y normal map)
+  wire e32_6, nc_e32_8;
+  sn74h50 E32 (
+    .A1(LO), .B1(LO), .C1(LO), .D1(LO), .X1(LO), .Y1(nc_e32_8),   // section 1: other sheet
+    .A2(DP3_Y[3]), .B2(DP3_Y[2]), .C2(DP3_X[6]), .D2(DP3_X[6]), .Y2(e32_6)
+  );
+
+  // ---------------------------------------------------------------- E38 74157
+  //   section 1 (2,3->4):   A = R10,  B = Y3 -> DP1-A0
+  //   section 2 (5,6->7):   A = Y3,   B = X5 -> DP1-A4
+  //   section 3 (11,10->9): A = Y2,   B = X4 -> DP1-A5
+  //   section 4 (14,13->12): A = R10, B = Y2 -> DP1-A1
+  sn74157 E38 (
+    .A({r10,      DP3_Y[2], DP3_Y[3], r10}),
+    .B({DP3_Y[2], DP3_X[4], DP3_X[5], DP3_Y[3]}),
+    .S(e32_6), .G_N(LO),
+    .Y({DP1_A1, DP1_A5, DP1_A4, DP1_A0})
+  );
+
+  // ---------------------------------------------------------------- RAM
+  // address bus, A9..A0 = pins 14, 15, 16, 1, 2, 7, 6, 5, 4, 8
+  wire [9:0] ra = {DP3_X[0], DP3_X[1], DP3_X[2], DP3_X[3], DP1_A5, DP1_A4,
+                   DP3_Y[0], DP3_Y[1], DP1_A1, DP1_A0};
+
+  // page 1: E52 (bit 0) .. E46 (bit 6)
+  i2102 E46 (.A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[6]), .DOUT(ram_do[6]));
+  i2102 E47 (.A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[5]), .DOUT(ram_do[5]));
+  i2102 E48 (.A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[4]), .DOUT(ram_do[4]));
+  i2102 E49 (.A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[3]), .DOUT(ram_do[3]));
+  i2102 E50 (.A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[2]), .DOUT(ram_do[2]));
+  i2102 E51 (.A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[1]), .DOUT(ram_do[1]));
+  i2102 E52 (.A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[0]), .DOUT(ram_do[0]));
+
+  // page 2: E45 (bit 0) .. E39 (bit 6), deleted for the VT51
+  generate if (PAGE2) begin : page2
+    i2102 E39 (.A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[6]), .DOUT(ram_do[6]));
+    i2102 E40 (.A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[5]), .DOUT(ram_do[5]));
+    i2102 E41 (.A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[4]), .DOUT(ram_do[4]));
+    i2102 E42 (.A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[3]), .DOUT(ram_do[3]));
+    i2102 E43 (.A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[2]), .DOUT(ram_do[2]));
+    i2102 E44 (.A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[1]), .DOUT(ram_do[1]));
+    i2102 E45 (.A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[0]), .DOUT(ram_do[0]));
+  end endgenerate
+
+  // ---------------------------------------------------------------- memory buffer
+  // 7495 pins: SER 1 and CLK1 9 open (read high), MODE 6 = R13, CLK2 8 = T2H.
+  sn7495 E33 (
+    .SER(HI), .A(ram_do[3]), .B(ram_do[4]), .C(ram_do[5]), .D(ram_do[6]),
+    .MODE(r13), .CLK1_N(HI), .CLK2_N(T2H),
+    .QA(DO[3]), .QB(DO[4]), .QC(DO[5]), .QD(DO[6])
+  );
+  sn7495 E26 (
+    .SER(HI), .A(ram_do[0]), .B(ram_do[1]), .C(ram_do[2]), .D(DP3_CURSOR_H),
+    .MODE(r13), .CLK1_N(HI), .CLK2_N(T2H),
+    .QA(DO[0]), .QB(DO[1]), .QC(DO[2]), .QD(DP1_B_CURSOR_H)
+  );
+
+endmodule
