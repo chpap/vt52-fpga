@@ -43,6 +43,8 @@ larsbrinkhoff/terminal-simulator, character ROM from fritzm/vt52) and converts t
 | tb_vga | vt52_sync through the VGA line doubler: 30.72 kHz / 60 Hz timing, every VT52 line shown twice |
 | tb_vt52_sync, tb_vt52_sync_alt | vt52_sync (one clock) next to vt52 (async): instruction and RAM write streams, scan lines, video dots, baud clocks |
 | tb_chargen | Character generator board (page 42) alone against the ROM, then in the whole machine with text in the screen RAM: every character load is followed dot by dot on VID Z H. Writes one frame to `build/screen.pbm` (see [doc/chargen-screen.png](doc/chargen-screen.png)) |
+| tb_kb | Keyboard sheet kb.v and kb_sync.v from a PS/2 keyboard model: all 84 mapped PC keys close the VT52 switch MAME's vt52.cpp puts them at; left/right Shift and Ctrl, Caps Lock latching, BREAK, Pause, AA |
+| tb_typing | "Hi, VT52" typed on the PS/2 keyboard shows on the screen of vt52 and vt52_sync (off-line, the UART loops back): keyboard, microcode scan, UART, RAM, character generator |
 | tb_serial | "Hello, VT52!" sent at 9600 baud, 7E1, into REC DATA H of vt52 and vt52_sync (S1 = 3 on-line, S2 = G): both show it on the screen, through the UART, the microcode and the character generator. Writes `build/serial.pbm` (see [doc/serial-screen.png](doc/serial-screen.png)) |
 
 ## Layout
@@ -54,17 +56,20 @@ rtl/uart/       TR1402A UART (tr1402.v, used on RUT2; tr1402_sync.v; ay51013.v, 
 rtl/misc/       13.824 MHz oscillator, MC1488/MC1489 RS-232 driver and receiver (logic level)
 rtl/sync/       synchronous twins
 rtl/video/      VGA line doubler (FPGA)
+rtl/kb/         keyboard includes: PS/2 key map and decoder, the matrix chips (kb.v, kb_sync.v)
 tb/             testbenches
 tools/          gate generator, ROM fetch/convert
 doc/            bill of ICs and the raw per-sheet reading notes
 ```
 
-## Not done yet
+## Status
 
-* The keyboard. The RUT board (rut1-3), DP sheets DP1-DP3 and the character generator board
-  (chargen) are wired in `rtl/boards` and `rtl/vt52.v` / `rtl/vt52_sync.v`.
+Every board is now modelled: the RUT board (rut1-3), DP sheets DP1-DP3, the character
+generator board (chargen) and the keyboard (kb, with a PS/2 keyboard standing in for the key
+switches) are wired in `rtl/boards` and `rtl/vt52.v` / `rtl/vt52_sync.v`.
 
-Testbench note: with no keyboard attached, drive `KEY_UP_H` as `|AC[6:3]`, as the idle
-keyboard does (MAME `key_r`: column 0 always reads "down", the firmware uses it as an end
-marker). Tied to 1, the firmware stops in its keyboard scan at PC 0304 after about 30 ms and
-the display stays dark. The firmware takes about 60 ms after reset before it reads the UART.
+Keyboard note: with `KB = 0` (tb_vt52, tb_vt52_sync), `KEY_UP_H` is a port. A real idle
+keyboard reads "down" only at address 000 (jumper W4, the firmware's end-of-scan marker);
+tied to 1, the firmware stops in its keyboard scan at PC 0304 after about 30 ms and the
+display stays dark. With `KB = 1` (default) the keyboard sheet does this; pull its PS/2
+lines up when nothing drives them. The firmware takes about 60 ms after reset before it reads the UART.

@@ -28,7 +28,7 @@ module kb_sync #(
 
   // ---- synchronizers and debouncers
   reg [1:0] sync_ffs = 2'b11;
-  always @(posedge CLK) sync_ffs <= {PS2_DATA !== 1'b0, PS2_CLK !== 1'b0};
+  always @(posedge CLK) sync_ffs <= {PS2_DATA, PS2_CLK};
 
   reg [1:0] ck_ff = 2'b11, dt_ff = 2'b11;
   reg [DEBOUNCE_BITS:0] ck_cnt = 0, dt_cnt = 0;
@@ -68,6 +68,6 @@ module kb_sync #(
 
   assign LD_LED_FLAGS = ~break_key;
   assign CAPS_LOCK_L  = 1'b1;
-  assign PS2_CLK      = 1'bz;
-  assign PS2_DATA     = 1'bz;
+  // PS2_CLK / PS2_DATA are only read (no driver here: an internal 'z' would
+  // hide the pins from synthesis); the board gives them pull-ups.
 endmodule

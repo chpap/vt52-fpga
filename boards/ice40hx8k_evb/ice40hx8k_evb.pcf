@@ -24,3 +24,6 @@ set_io VGA_B[2] G2
 set_io VT_VID E4
 set_io VT_HSYNC B2
 set_io VT_VSYNC F5
+# PS/2 keyboard on the iCE40-IO add-on (as in Olimex's ice40-io-video demo)
+set_io -pullup yes PS2_CLK G1
+set_io -pullup yes PS2_DATA J5

@@ -5,8 +5,9 @@
 // clock CLK (2 x dot clock); vt52_sync halves it to stand in for the VT52's E1
 // 13.824 MHz crystal oscillator (13.839 MHz here, +0.11 %).
 //
-// For now every other vt52 input is tied to a fixed value (the idle level a
-// real terminal would see with no keyboard or line attached).
+// Keyboard: a PS/2 keyboard on the iCE40-IO add-on's PS/2 connector, read by the keyboard sheet
+// (kb_sync inside vt52_sync). Every other vt52 input is tied to a fixed value
+// (the idle level a real terminal sees with no line attached).
 //
 // Video: VGA through the Olimex iCE40-IO add-on (pins as in the iCE40-IO
 // demos), made by vga_doubler from the VT52's 15 kHz signals; and the raw
@@ -22,7 +23,9 @@ module ice40hx8k_evb (
   output wire [2:0] VGA_R, VGA_G, VGA_B,
   output wire VGA_HS, VGA_VS,
   // VT52 monitor signals, 15.36 kHz (GPIO header pins 5, 7, 9)
-  output wire VT_VID, VT_HSYNC, VT_VSYNC
+  output wire VT_VID, VT_HSYNC, VT_VSYNC,
+  // PS/2 keyboard (iCE40-IO: G1, J5)
+  inout  wire PS2_CLK, PS2_DATA
 );
 
   // ---------------------------------------------------------------- clock
@@ -31,12 +34,7 @@ module ice40hx8k_evb (
 
   // ---------------------------------------------------------------- VT52
   wire sync_l, h_fly_h, vert_h, vid_z_h;
-  // No keyboard: the idle keyboard answers "up" on every column but column 0,
-  // which the firmware uses as the end of its scan (MAME key_r). With KEY UP
-  // tied high the firmware never leaves its keyboard scan and the screen stays dark.
   // No copier: CSF L and CCF L idle high.
-  wire [6:0] ac;
-  wire       key_up_h = |ac[6:3];
 
   vt52_sync #(
     .ROM_E29("roms/23-124a9.hex"),
@@ -56,19 +54,20 @@ module ice40hx8k_evb (
     .AUTO_INC_X_H(), .VSR_LD_H(), .CURSOR_LD_H(), .HZ60_J(), .INIT_L(), .VID_Z_H(vid_z_h),
     // character generator dots (for test)
     .CD(),
-    // jump conditions: no copier / printer flags, no key down
-    .CSF_L(1'b1), .CCF_L(1'b1), .COP_L(1'b1), .KEY_UP_H(key_up_h),
+    // jump conditions: no copier / printer flags
+    .CSF_L(1'b1), .CCF_L(1'b1), .COP_L(1'b1), .KEY_UP_H(1'b1),      // unused with KB = 1
     // printer port, bell
     .C_LD_L(), .CEN_L(), .GRAPHIC_L(), .BELL_L(),
     // internal buses and test points
-    .AC(ac), .DI(), .DO(), .B(), .X(), .Y(), .X8(), .MODE1_L(), .FLAG_L(),
+    .AC(), .DI(), .DO(), .B(), .X(), .Y(), .X8(), .MODE1_L(), .FLAG_L(),
     .DP2_LD_RAM_L(), .DP3_CURSOR_H(), .DP1_B_CURSOR_H(),
     .UR(), .UT(), .EOC(), .KEY_CLICK_L(),
     .A(), .D(), .E(), .F(), .G(), .H(), .BB(), .BC(),
-    // J4: serial line idle (marking)
-    .REC_DATA_H(1'b1), .TRANS_DATA_L(),
-    // J5: keyboard
+    // J4: serial line idle (marking = REC DATA H low)
+    .REC_DATA_H(1'b0), .TRANS_DATA_L(),
+    // J5: keyboard (the keyboard sheet adds its BREAK key)
     .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1),
+    .PS2_CLK(PS2_CLK), .PS2_DATA(PS2_DATA),
     // test points
     .PC(), .LD_PC_L(), .PC_CLK_L()
   );
