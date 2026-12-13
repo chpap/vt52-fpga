@@ -30,7 +30,7 @@ module tb_chargen;
   tri1 CTRL_KEY_L;
   vt52 dut (
     .OSC(OSC), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
-    .CSF_L(1'b1), .CCF_L(1'b1), .COP_L(1'bz), .KEY_UP_H(|AC[6:3]),
+    .CSF_L(1'b1), .CCF_L(1'b1), .COP_L(1'bz), .KEY_UP_H(1'b1),
     .B_OSC_A(B_OSC_A), .VSR_LD_H(VSR_LD_H), .VID_Z_H(VID), .CURSOR_LD_H(CURSOR_LD_H),
     .INIT_L(INIT_L), .SYNC_L(SYNC_L), .VERT_H(VERT_H), .AC(AC), .DO(DO), .CD(CD),
     .REC_DATA_H(1'b1), .CTRL_KEY_L(CTRL_KEY_L), .BRK_KEY_L(1'b1)

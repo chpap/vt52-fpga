@@ -33,7 +33,7 @@ module tb_vt52_sync;
   wire [9:0] a_pc;  wire [7:0] a_rom;  wire [6:0] a_ac, a_x, a_di;  wire [4:0] a_y, a_b;
   wire a_te, a_horiz, a_x8, a_mode1_l, a_ld_ram_l, a_vid, a_init_l;
   tri1 a_ctrl_key_l;
-  vt52 A (
+  vt52 #(.KB(0)) A (
     .OSC(OSC), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
     .TE(a_te), .HORIZ_L(a_horiz), .INIT_L(a_init_l), .VID_Z_H(a_vid),
     .CSF_L(CSF_L), .CCF_L(CCF_L), .COP_L(1'bz), .KEY_UP_H(KEY_UP_H),
@@ -47,7 +47,7 @@ module tb_vt52_sync;
   // ---- sync version
   wire [9:0] s_pc;  wire [7:0] s_rom;  wire [6:0] s_ac, s_x, s_di;  wire [4:0] s_y, s_b;
   wire s_te, s_horiz, s_x8, s_mode1_l, s_ld_ram_l, s_vid, s_init_l;
-  vt52_sync S (
+  vt52_sync #(.KB(0)) S (
     .CLK(CLK), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
     .TE(s_te), .HORIZ_L(s_horiz), .INIT_L(s_init_l), .VID_Z_H(s_vid),
     .CSF_L(CSF_L), .CCF_L(CCF_L), .COP_L(1'b1), .KEY_UP_H(KEY_UP_H),

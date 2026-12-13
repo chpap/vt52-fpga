@@ -48,7 +48,8 @@ module vt52 #(
   parameter ROM_E37 = "../roms/23-126a9.hex",
   parameter ROM_E21 = "../roms/23-127a9.hex",
   // character generator
-  parameter ROM_CG  = "../roms/23-002b4.hex"
+  parameter ROM_CG  = "../roms/23-002b4.hex",
+  parameter KB      = 1          // 1 = keyboard sheet kb (PS/2), 0 = KEY_UP_H / BRK_KEY_L ports
 ) (
   // ---- E1 oscillator output (13.824 MHz)
   input  wire OSC,
@@ -77,7 +78,7 @@ module vt52 #(
   input  wire CSF_L,            // PSCJ
   input  wire CCF_L,            // PRQJ
   input  wire COP_L,            // COPJ (pull-up on DP2)
-  input  wire KEY_UP_H,         // KEYJ (keyboard, addressed by AC)
+  input  wire KEY_UP_H,         // KEYJ (keyboard, addressed by AC); used when KB = 0
   // ---- printer port, bell
   output wire C_LD_L,           // J3-9
   output wire CEN_L,            // J3-10, J4-3
@@ -105,7 +106,10 @@ module vt52 #(
   output wire TRANS_DATA_L,     // J4-7
   // ---- J5: keyboard
   inout  wire CTRL_KEY_L,       // J5-1
-  input  wire BRK_KEY_L,        // J5-2
+  input  wire BRK_KEY_L,        // J5-2 (with KB = 1, ANDed with the keyboard's BREAK)
+  // ---- PS/2 keyboard (KB = 1)
+  inout  wire PS2_CLK,
+  inout  wire PS2_DATA,
   // ---- test points
   output wire [9:0] PC,
   output wire LD_PC_L,
@@ -138,6 +142,10 @@ module vt52 #(
     .INIT_H(init_h), .INIT_L(INIT_L), .BINIT_L(binit_l)
   );
 
+  // keyboard lines (keyboard sheet below)
+  wire key_up_h;
+  tri1 brk_key_l;                    // FC1-6 / J5-2, pulled up on RUT2 (R18)
+
   // ---------------------------------------------------------------- RUT2: UART, DI mux
   rut2 #(.S1(S1), .S2(S2), .S3(S3), .S4(S4),
          .W2(W2), .W3(W3), .W4(W4), .W5(W5), .W6(W6)) RUT2 (
@@ -150,7 +158,7 @@ module vt52 #(
     .DSEL({D, E, F, G, H}), .AC(AC),
     .DI(DI), .B(B), .UR(UR), .UT(UT), .EOC(EOC), .KEY_CLICK_L(KEY_CLICK_L),
     .REC_DATA_H(REC_DATA_H), .TRANS_DATA_L(TRANS_DATA_L),
-    .CTRL_KEY_L(CTRL_KEY_L), .BRK_KEY_L(BRK_KEY_L)
+    .CTRL_KEY_L(CTRL_KEY_L), .BRK_KEY_L(brk_key_l)
   );
 
   // ---------------------------------------------------------------- RUT3: ROM and PC
@@ -179,7 +187,7 @@ module vt52 #(
     .A(A), .BB(BB), .BC(BC), .D(D), .E(E), .F(F), .G(G), .H(H),
     .CSF_L(CSF_L), .KEY_CLICK_L(KEY_CLICK_L), .HZ60_J(HZ60_J), .CCF_L(CCF_L),
     .COP_L(COP_L), .EOC(EOC), .UT(UT), .UR(UR), .TSC_L(TSC_L), .SYNC_L(SYNC_L),
-    .KEY_UP_H(KEY_UP_H),
+    .KEY_UP_H(key_up_h),
     .DP3_AC_LT_RAM(ac_lt_ram), .DP3_AC_EQ_RAM(ac_eq_ram), .DP3_ADX(adx), .DP3_TAB(tab),
     .SCFF(scff), .SVID(svid), .ZCAV(zcav), .MODE1_L(MODE1_L),
     .IROM(irom), .FLAG_L(FLAG_L), .MUX_A(mux_a), .MUX_B(mux_b),
@@ -206,6 +214,15 @@ module vt52 #(
   );
 
   // ---------------------------------------------------------------- character generator board
+  // ---------------------------------------------------------------- keyboard 5411170 (PS/2)
+  assign brk_key_l = BRK_KEY_L ? 1'bz : 1'b0;
+  generate if (KB) begin : kbd
+    kb KB0 (.AC({1'b0, AC}), .KEY_UP_H(key_up_h), .LD_LED_FLAGS(brk_key_l),
+            .CAPS_LOCK_L(), .PS2_CLK(PS2_CLK), .PS2_DATA(PS2_DATA));
+  end else begin : nokbd
+    assign key_up_h = KEY_UP_H;
+  end endgenerate
+
   chargen #(.ROM_E1(ROM_CG)) CG (.AC(AC[2:0]), .DO(DO), .CD(CD));
 
 endmodule

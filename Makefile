@@ -2,7 +2,7 @@
 IVERILOG ?= iverilog
 VVP      ?= vvp
 RTL  := $(wildcard rtl/*.v rtl/ttl/*.v rtl/ttl/extra/*.v rtl/mem/*.v rtl/uart/*.v rtl/misc/*.v rtl/sync/*.v rtl/boards/*.v rtl/video/*.v)
-TBS  := tb_gates tb_msi_comb tb_counters tb_memory tb_uart tb_tr1402 tb_sync_equiv tb_rut1 tb_rut2 tb_rut3 tb_dp1 tb_vt52 tb_vt52_sync tb_vt52_sync_alt tb_vga tb_chargen tb_serial
+TBS  := tb_gates tb_msi_comb tb_counters tb_memory tb_uart tb_tr1402 tb_sync_equiv tb_rut1 tb_rut2 tb_rut3 tb_dp1 tb_vt52 tb_vt52_sync tb_vt52_sync_alt tb_vga tb_chargen tb_serial tb_kb tb_typing
 
 all: $(TBS)
 
@@ -18,9 +18,9 @@ build/ucode_ref.hex: roms/23-124a9.hex
 
 tb_memory: build/ucode_ref.hex
 
-$(TBS): %: tb/%.v $(RTL) roms/.stamp
+$(TBS): %: tb/%.v $(RTL) $(wildcard rtl/kb/*.vh tb/*.vh) roms/.stamp
 	@mkdir -p build
-	$(IVERILOG) -g2005 -Wall -Wno-timescale -I tb -o build/$@.vvp tb/$@.v $(RTL)
+	$(IVERILOG) -g2005 -Wall -Wno-timescale -I tb -I rtl/kb -o build/$@.vvp tb/$@.v $(RTL)
 	cd tb && $(VVP) -n ../build/$@.vvp
 
 # RUT1 sheet: self-checking test, then the GTKWave dump.  make rut1
@@ -31,7 +31,7 @@ WAVE_FMT  ?= vcd
 WAVE_ARGS ?=
 wave: tb/tb_rut1_wave.v $(RTL)
 	@mkdir -p build
-	$(IVERILOG) -g2005 -Wall -Wno-timescale -I tb -o build/tb_rut1_wave.vvp tb/tb_rut1_wave.v $(RTL)
+	$(IVERILOG) -g2005 -Wall -Wno-timescale -I tb -I rtl/kb -o build/tb_rut1_wave.vvp tb/tb_rut1_wave.v $(RTL)
 	cd tb && $(VVP) -n ../build/tb_rut1_wave.vvp $(if $(filter fst,$(WAVE_FMT)),-fst) +file=../build/rut1.$(WAVE_FMT) $(WAVE_ARGS)
 	@ls -lh build/rut1.$(WAVE_FMT)
 

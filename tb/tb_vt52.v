@@ -38,7 +38,7 @@ module tb_vt52;
   wire OSC;
   osc #(.FREQ_MHZ(13.824)) E1 (.OUT(OSC));
 
-  vt52 dut (
+  vt52 #(.KB(0)) dut (
     .OSC(OSC), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(R_INIT_H),
     .B_OSC_A(B_OSC_A), .TE(TE), .TF(TF), .TW(TW), .TG(TG), .TH(TH), .TJ(TJ), .T2H(T2H),
     .EN_CYCLE_L(EN_CYCLE_L), .HORIZ_L(HORIZ_L), .SYNC_L(SYNC_L), .H_FLY_H(H_FLY_H),
