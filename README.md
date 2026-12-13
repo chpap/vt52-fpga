@@ -37,6 +37,10 @@ larsbrinkhoff/terminal-simulator, character ROM from fritzm/vt52) and converts t
 | tb_memory | The four microcode PROMs wired as on RUT sheet 4 vs the 1 KB image; 2608 char ROM; 1K x 7 of 2102s |
 | tb_uart | Two 1402 UARTs back to back with clocks 1% apart: 8N2, 7E1, DAV reset, overrun |
 | tb_sync_equiv | Each async model next to its sync twin, 20,000 random pin steps, outputs must match |
+| tb_rut1..3, tb_dp1 | One schematic sheet each (rtl/boards) |
+| tb_vt52 | The whole machine (RUT1-3, DP1-3) running the real microcode for 60 ms, checked instruction by instruction against a reference model written from MAME's vt50.cpp: PC, AC, X, Y, B, mode, every RAM write and every memory buffer load |
+| tb_vga | vt52_sync through the VGA line doubler: 30.72 kHz / 60 Hz timing, every VT52 line shown twice |
+| tb_vt52_sync, tb_vt52_sync_alt | vt52_sync (one clock) next to vt52 (async): instruction and RAM write streams, scan lines, video dots, baud clocks |
 
 ## Layout
 
@@ -46,6 +50,7 @@ rtl/mem/        2102 RAM, generic PROM/ROM (6306 microcode PROMs, 2608 char ROM)
 rtl/uart/       TR1402A / AY-5-1013 UART
 rtl/misc/       13.824 MHz oscillator, MC1488/MC1489 RS-232 driver and receiver (logic level)
 rtl/sync/       synchronous twins
+rtl/video/      VGA line doubler (FPGA)
 tb/             testbenches
 tools/          gate generator, ROM fetch/convert
 doc/            bill of ICs and the raw per-sheet reading notes
@@ -54,4 +59,5 @@ doc/            bill of ICs and the raw per-sheet reading notes
 ## Not done yet
 
 * A synchronous twin of the UART (the async model is clocked only by its own TCP/RCP pins).
-* Wiring the chips into the RUT, DP, keyboard and character generator boards.
+* The keyboard and the character generator board. The RUT board
+  (rut1-3) and DP sheets DP1-DP3 are wired in `rtl/boards` and `rtl/vt52.v` / `rtl/vt52_sync.v`.

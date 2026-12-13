@@ -6,13 +6,25 @@
 // 13.824 MHz crystal oscillator.
 //
 // For now every other vt52 input is tied to a fixed value (the idle level a
-// real terminal would see with no DP board, keyboard or line attached), and
-// every output is left open.
+// real terminal would see with no keyboard, character generator or line
+// attached). The character generator is not built yet (CD = 0), so only the
+// cursor shows on the screen.
+//
+// Video: the VGA connector, made by vga_doubler from the VT52's 15 kHz
+// signals; and the raw VT52 monitor signals (video, H sync, V sync) on Pmod JA
+// pins 1, 2, 3.
+//
+// Other vt52 outputs are left open.
 //
 // ROM image paths are relative to the directory yosys runs in (the repo root).
 
 module nexys_a7 (
-  input wire CLK100MHZ      // E3
+  input  wire CLK100MHZ,   // E3
+  // VGA connector (4 bits per colour)
+  output wire [3:0] VGA_R, VGA_G, VGA_B,
+  output wire VGA_HS, VGA_VS,
+  // VT52 monitor signals, 15.36 kHz, on Pmod JA pins 1, 2, 3
+  output wire VT_VID, VT_HSYNC, VT_VSYNC
 );
 
   // ---------------------------------------------------------------- clock
@@ -20,6 +32,7 @@ module nexys_a7 (
   vt52_mmcm MMCM (.clk_in(CLK100MHZ), .clk_out(clk), .locked(mmcm_locked));
 
   // ---------------------------------------------------------------- VT52
+  wire sync_l, h_fly_h, vert_h, vid_z_h;
   vt52_sync #(
     .ROM_E29("roms/23-124a9.hex"),
     .ROM_E26("roms/23-125a9.hex"),
@@ -31,21 +44,20 @@ module nexys_a7 (
     .DIS_OSC_L(1'b1),                   // oscillator enabled
     .EXT_H(1'b1),
     .R_INIT_H(1'b0),                    // no remote init
-    // J1 / J6: video inputs from the DP board
-    .SVID(1'b1), .ZCAV(1'b1), .SCFF(1'b1), .MODE1_L(1'b1),
+    // J1 / J6: timing and video
     .B_OSC_A(), .TE(), .TF(), .TW(), .TG(), .TH(), .TJ(), .T2H(),
-    .EN_CYCLE_L(), .HORIZ_L(), .SYNC_L(), .H_FLY_H(), .VERT_H(), .TSC_L(),
-    .AUTO_INC_X_H(), .VSR_LD_H(), .CURSOR_LD_H(), .HZ60_J(), .INIT_L(),
-    // J2: DP board
-    // DP2/DP3 (not built yet): no RAM write, no page selected
-    .DP2_LD_RAM_L(1'b1), .DP3_PAGE1_SEL_L(1'b1), .DP3_PAGE2_SEL_L(1'b1),
-    .DP3_X(7'h00), .DP3_Y(4'h0), .DP3_CURSOR_H(1'b0), .DO(), .DP1_B_CURSOR_H(),
-    .M2B(1'b0), .M2U(1'b0), .RUFL(1'b0),
-    .MUX_A(1'b0), .MUX_B(1'b0),
-    .AC(7'h7F),                         // DP board bus idle high
-    .FLAG_L(1'b1),                      // no jumps
-    .IROM(1'b1),
-    .DI(), .B(), .UR(), .UT(), .EOC(), .KEY_CLICK_L(),
+    .EN_CYCLE_L(), .HORIZ_L(), .SYNC_L(sync_l), .H_FLY_H(h_fly_h), .VERT_H(vert_h), .TSC_L(),
+    .AUTO_INC_X_H(), .VSR_LD_H(), .CURSOR_LD_H(), .HZ60_J(), .INIT_L(), .VID_Z_H(vid_z_h),
+    // character generator: no dots
+    .CD(7'h00),
+    // jump conditions: no copier / printer flags, no key down
+    .CSF_L(1'b0), .CCF_L(1'b0), .COP_L(1'b1), .KEY_UP_H(1'b1),
+    // printer port, bell
+    .C_LD_L(), .CEN_L(), .GRAPHIC_L(), .BELL_L(),
+    // internal buses and test points
+    .AC(), .DI(), .DO(), .B(), .X(), .Y(), .X8(), .MODE1_L(), .FLAG_L(),
+    .DP2_LD_RAM_L(), .DP3_CURSOR_H(), .DP1_B_CURSOR_H(),
+    .UR(), .UT(), .EOC(), .KEY_CLICK_L(),
     .A(), .D(), .E(), .F(), .G(), .H(), .BB(), .BC(),
     // J4: serial line idle (marking)
     .REC_DATA_H(1'b1), .TRANS_DATA_L(),
@@ -55,4 +67,19 @@ module nexys_a7 (
     .PC(), .LD_PC_L(), .PC_CLK_L()
   );
 
+  // ---------------------------------------------------------------- video out
+  // The VT52's own monitor signals (15.36 kHz), as on the video board
+  assign VT_VID   = vid_z_h;
+  assign VT_HSYNC = sync_l;             // low = sync
+  assign VT_VSYNC = vert_h;             // high = sync
+
+  // VGA: line doubler to 30.72 kHz, white text on black
+  wire vga_vid;
+  vga_doubler DBL (
+    .CLK(clk), .VID(vid_z_h), .SYNC_L(sync_l), .VERT_H(vert_h), .H_FLY_H(h_fly_h),
+    .VGA_VID(vga_vid), .VGA_HS(VGA_HS), .VGA_VS(VGA_VS)
+  );
+  assign VGA_R = {4{vga_vid}};
+  assign VGA_G = {4{vga_vid}};
+  assign VGA_B = {4{vga_vid}};
 endmodule

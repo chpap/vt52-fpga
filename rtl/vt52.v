@@ -1,10 +1,10 @@
 // vt52.v -- VT52 top level.
 //
-// So far this holds the ROM, UART & TIMING board (5411743), sheets rut1, rut2
-// and rut3, and sheet DP1 of the DATA PATHS board (5411745), wired to each
-// other by their cross-sheet and connector signals. The remaining signals are
-// the ports of this module, named as on the drawings: board connector pins,
-// and the DP2/DP3 signals that DP1 needs until those sheets are added.
+// This holds the ROM, UART & TIMING board (5411743), sheets rut1, rut2 and
+// rut3, and the DATA PATHS board (5411745), sheets DP1, DP2 and DP3, wired to
+// each other by their cross-sheet and connector signals. The remaining signals
+// are the ports of this module, named as on the drawings: the connectors to
+// the keyboard, character generator, serial line, printer port and monitor.
 //
 // Sheet-to-sheet nets:
 //   RUT1 -> RUT2: INIT H, CFF L, baud clocks 9600..75 and 110
@@ -13,6 +13,13 @@
 //   RUT1 -> DP1:  T2H (J1-9), loads the memory buffer
 //   RUT2 -> DP1:  DI0..DI6 (J2), RAM data in
 //   DP1 -> RUT2:  DO0..DO6 (J2), memory buffer, also to J6/J7
+//   DP2 -> RUT1:  SCFF, SVID, ZCAV (J1)
+//   DP2 -> RUT2:  MODE1 L, M2B, M2U L, RUF L, MUX A, MUX B
+//   DP2 -> RUT3:  FLAG L, IROM
+//   DP2 -> DP1:   LD RAM L;  DP2 -> DP3: AC / X / Y count, load and clear
+//   DP3 -> DP1:   X0..X6, Y0..Y3, PAGE 1/2 SEL L, CURSOR H
+//   DP3 -> RUT2:  AC0..AC6;  RUT2 -> DP3: B0..B4
+//   DP3 -> DP2:   AC<RAM, AC=RAM, ADX, TAB
 //
 // Switch and jumper settings are passed down as parameters (see each sheet).
 // The E1 13.824 MHz crystal oscillator is outside, on the OSC input, so that a
@@ -30,8 +37,10 @@ module vt52 #(
   parameter W2 = 0, parameter W3 = 1, parameter W4 = 1, parameter W5 = 0, parameter W6 = 0,
   // RUT3
   parameter W1 = 0, parameter W12 = 1,
-  // DP1
+  // DP1 / DP2 / DP3
   parameter PAGE2 = 1,         // 0 = VT51 (no page 2 RAM)
+  parameter K1 = 0,            // 1 = bell switch K1 closed
+  parameter LINES24 = 1,       // 1 = 24 lines (W6-W10), 0 = 12 lines (W1-W5)
   parameter ROM_E29 = "../roms/23-124a9.hex",
   parameter ROM_E26 = "../roms/23-125a9.hex",
   parameter ROM_E37 = "../roms/23-126a9.hex",
@@ -43,11 +52,7 @@ module vt52 #(
   input  wire DIS_OSC_L,        // J3-9
   input  wire EXT_H,            // J3-11
   input  wire R_INIT_H,         // J3-10
-  // ---- J1 / J6: video and timing, to the DP board
-  input  wire SVID,             // J1-5
-  input  wire ZCAV,             // J1-7
-  input  wire SCFF,             // J1-6
-  input  wire MODE1_L,          // J1-8
+  // ---- J1 / J6: video and timing
   output wire B_OSC_A,          // J1-22
   output wire TE, TF, TW, TG, TH, TJ, T2H,
   output wire EN_CYCLE_L,       // J6-3
@@ -61,26 +66,36 @@ module vt52 #(
   output wire CURSOR_LD_H,      // J1-3
   output wire HZ60_J,           // J1-14
   output wire INIT_L,           // J6-4
-  // ---- J2: DP board
-  input  wire M2B, M2U, RUFL,
-  input  wire MUX_A, MUX_B,
-  inout  wire [6:0] AC,
-  input  wire FLAG_L,           // J2-53
-  input  wire IROM,             // J2-51
-  output wire [6:0] DI,         // also DP1 RAM data in
-  output wire [6:0] DO,         // DP1 memory buffer (J2, J6, J7)
-  output wire DP1_B_CURSOR_H,
-  // ---- DP2 / DP3 signals into DP1 (until those sheets exist)
-  input  wire DP2_LD_RAM_L,
-  input  wire DP3_PAGE1_SEL_L, DP3_PAGE2_SEL_L,
-  input  wire [6:0] DP3_X,
-  input  wire [3:0] DP3_Y,
-  input  wire DP3_CURSOR_H,
+  output wire VID_Z_H,          // J1-20, 21: video out (DP3)
+  // ---- character generator (J3/J5 of DP3)
+  input  wire [6:0] CD,         // CD0..CD6 dots
+  // ---- jump condition inputs (DP2)
+  input  wire CSF_L,            // PSCJ
+  input  wire CCF_L,            // PRQJ
+  input  wire COP_L,            // COPJ (pull-up on DP2)
+  input  wire KEY_UP_H,         // KEYJ (keyboard, addressed by AC)
+  // ---- printer port, bell
+  output wire C_LD_L,           // J3-9
+  output wire CEN_L,            // J3-10, J4-3
+  output wire GRAPHIC_L,        // J4-7
+  output tri  BELL_L,           // bell coil driver (open collector)
+  // ---- internal buses, brought out for test
+  output wire [6:0] AC,         // AC0..AC6 (also J5-3..8 to the keyboard)
+  output wire [6:0] DI,
+  output wire [6:0] DO,
   output wire [4:0] B,
+  output wire [6:0] X,          // X register
+  output wire [4:0] Y,          // Y register (bit 0 = page on the VT52)
+  output wire X8,
+  output wire MODE1_L,
+  output wire FLAG_L,
+  output wire DP2_LD_RAM_L,
+  output wire DP3_CURSOR_H,
+  output wire DP1_B_CURSOR_H,
   output wire UR, UT, EOC,
   output wire KEY_CLICK_L,      // J2-2
-  output wire A, D, E, F, G, H, // J2-47, 25, 28, 33, 36, 41: ROM bits 7, 4..0
-  output wire BB, BC,           // J2-48, 49
+  output wire A, D, E, F, G, H, // ROM bits 7, 4..0
+  output wire BB, BC,           // ROM bits 6, 5
   // ---- J4: serial line
   input  wire REC_DATA_H,       // J4-5
   output wire TRANS_DATA_L,     // J4-7
@@ -97,11 +112,17 @@ module vt52 #(
   wire init_h, binit_l, cff_l;
   wire b9600, b4800, b2400, b1200, b600, b300, b150, b110, b75;
   wire rut3_b, rut3_c;
+  wire svid, zcav, scff, m2b_l, m2u_l, ruf_l, mux_a, mux_b, irom;
+  wire dp3_page1_sel_l, dp3_page2_sel_l;
+  wire [6:0] dp3_x;
+  wire [3:0] dp3_y;
+  wire dach, iach, m2ac_l, zach, dxh, ixh, m2x_l, zxh, cx8, dyh, iyh, b2y_l, zyh;
+  wire ac_lt_ram, ac_eq_ram, adx, tab;
 
   // ---------------------------------------------------------------- RUT1: timing
   rut1 #(.W7(W7), .W8(W8), .W9(W9), .W10(W10), .W11(W11), .POR_NS(POR_NS)) RUT1 (
     .OSC(OSC), .DIS_OSC_L(DIS_OSC_L), .EXT_H(EXT_H), .R_INIT_H(R_INIT_H),
-    .SVID(SVID), .ZCAV(ZCAV), .SCFF(SCFF),
+    .SVID(svid), .ZCAV(zcav), .SCFF(scff),
     .B_OSC_A(B_OSC_A),
     .TE(TE), .TF(TF), .TW(TW), .TG(TG), .TH(TH), .TJ(TJ), .T2H(T2H),
     .EN_CYCLE_L(EN_CYCLE_L),
@@ -121,7 +142,7 @@ module vt52 #(
     .B300(b300), .B150(b150), .B110(b110), .B75(b75),
     .RUT3_B(rut3_b), .RUT3_C(rut3_c),
     .MODE1_L(MODE1_L),
-    .DO(DO), .M2B(M2B), .M2U(M2U), .RUFL(RUFL), .MUX_A(MUX_A), .MUX_B(MUX_B),
+    .DO(DO), .M2B(m2b_l), .M2U(m2u_l), .RUFL(ruf_l), .MUX_A(mux_a), .MUX_B(mux_b),
     .DSEL({D, E, F, G, H}), .AC(AC),
     .DI(DI), .B(B), .UR(UR), .UT(UT), .EOC(EOC), .KEY_CLICK_L(KEY_CLICK_L),
     .REC_DATA_H(REC_DATA_H), .TRANS_DATA_L(TRANS_DATA_L),
@@ -133,7 +154,7 @@ module vt52 #(
          .ROM_E37(ROM_E37), .ROM_E21(ROM_E21)) RUT3 (
     .RUT1_TE(TE), .RUT1_TW(TW), .RUT1_TH(TH), .RUT1_TJ(TJ),
     .RUT1_INIT_L(INIT_L), .RUT1_BINIT_L(binit_l),
-    .FLAG_L(FLAG_L), .IROM(IROM),
+    .FLAG_L(FLAG_L), .IROM(irom),
     .A(A), .D(D), .E(E), .F(F), .G(G), .H(H), .BB(BB), .BC(BC),
     .RUT3_B(rut3_b), .RUT3_C(rut3_c),
     .PC(PC), .LD_PC_L(LD_PC_L), .PC_CLK_L(PC_CLK_L)
@@ -141,11 +162,43 @@ module vt52 #(
 
   // ---------------------------------------------------------------- DP1: screen RAM, memory buffer
   dp1 #(.PAGE2(PAGE2)) DP1 (
-    .DP3_PAGE1_SEL_L(DP3_PAGE1_SEL_L), .DP3_PAGE2_SEL_L(DP3_PAGE2_SEL_L),
-    .DP3_X(DP3_X), .DP3_Y(DP3_Y), .DP3_CURSOR_H(DP3_CURSOR_H),
+    .DP3_PAGE1_SEL_L(dp3_page1_sel_l), .DP3_PAGE2_SEL_L(dp3_page2_sel_l),
+    .DP3_X(dp3_x), .DP3_Y(dp3_y), .DP3_CURSOR_H(DP3_CURSOR_H),
     .DP2_LD_RAM_L(DP2_LD_RAM_L), .T2H(T2H), .DI(DI),
     .DO(DO), .DP1_B_CURSOR_H(DP1_B_CURSOR_H),
     .DP1_A0(), .DP1_A1(), .DP1_A4(), .DP1_A5()
+  );
+
+  // ---------------------------------------------------------------- DP2: instruction decoder
+  dp2 #(.K1(K1)) DP2 (
+    .TE(TE), .TF(TF), .TW(TW), .TG(TG), .TH(TH), .AUTO_INC_X_H(AUTO_INC_X_H),
+    .A(A), .BB(BB), .BC(BC), .D(D), .E(E), .F(F), .G(G), .H(H),
+    .CSF_L(CSF_L), .KEY_CLICK_L(KEY_CLICK_L), .HZ60_J(HZ60_J), .CCF_L(CCF_L),
+    .COP_L(COP_L), .EOC(EOC), .UT(UT), .UR(UR), .TSC_L(TSC_L), .SYNC_L(SYNC_L),
+    .KEY_UP_H(KEY_UP_H),
+    .DP3_AC_LT_RAM(ac_lt_ram), .DP3_AC_EQ_RAM(ac_eq_ram), .DP3_ADX(adx), .DP3_TAB(tab),
+    .SCFF(scff), .SVID(svid), .ZCAV(zcav), .MODE1_L(MODE1_L),
+    .IROM(irom), .FLAG_L(FLAG_L), .MUX_A(mux_a), .MUX_B(mux_b),
+    .M2U_L(m2u_l), .RUF_L(ruf_l), .M2B_L(m2b_l),
+    .C_LD_L(C_LD_L), .CEN_L(CEN_L), .GRAPHIC_L(GRAPHIC_L), .BELL_L(BELL_L),
+    .DP2_LD_RAM_L(DP2_LD_RAM_L),
+    .DACH(dach), .IACH(iach), .M2AC_L(m2ac_l), .ZACH(zach),
+    .DXH(dxh), .IXH(ixh), .M2X_L(m2x_l), .ZXH(zxh), .DP2_CX8(cx8),
+    .DYH(dyh), .DP2_IYH(iyh), .DP2_B2Y_L(b2y_l), .ZYH(zyh)
+  );
+
+  // ---------------------------------------------------------------- DP3: AC, X, Y, compare, video
+  dp3 #(.LINES24(LINES24)) DP3 (
+    .DACH(dach), .IACH(iach), .M2AC_L(m2ac_l), .ZACH(zach),
+    .DXH(dxh), .IXH(ixh), .M2X_L(m2x_l), .ZXH(zxh), .DP2_CX8(cx8),
+    .DYH(dyh), .DP2_IYH(iyh), .DP2_B2Y_L(b2y_l), .ZYH(zyh), .ZCAV(zcav),
+    .DO(DO), .B(B), .AC(AC),
+    .VSR_LD_H(VSR_LD_H), .B_OSC_A(B_OSC_A), .CURSOR_LD_H(CURSOR_LD_H),
+    .DP1_B_CURSOR_H(DP1_B_CURSOR_H), .CD(CD), .VID_Z_H(VID_Z_H),
+    .DP3_PAGE1_SEL_L(dp3_page1_sel_l), .DP3_PAGE2_SEL_L(dp3_page2_sel_l),
+    .DP3_X(dp3_x), .DP3_Y(dp3_y), .DP3_CURSOR_H(DP3_CURSOR_H),
+    .DP3_AC_LT_RAM(ac_lt_ram), .DP3_AC_EQ_RAM(ac_eq_ram), .DP3_ADX(adx), .DP3_TAB(tab),
+    .X(X), .Y(Y), .X8(X8)
   );
 
 endmodule

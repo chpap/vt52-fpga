@@ -1,8 +1,8 @@
 # Run all testbenches with Icarus Verilog:  make        (or: make tb_uart, make rut1)
 IVERILOG ?= iverilog
 VVP      ?= vvp
-RTL  := $(wildcard rtl/*.v rtl/ttl/*.v rtl/ttl/extra/*.v rtl/mem/*.v rtl/uart/*.v rtl/misc/*.v rtl/sync/*.v rtl/boards/*.v)
-TBS  := tb_gates tb_msi_comb tb_counters tb_memory tb_uart tb_sync_equiv tb_rut1 tb_rut2 tb_rut3 tb_dp1 tb_vt52 tb_vt52_sync tb_vt52_sync_jump
+RTL  := $(wildcard rtl/*.v rtl/ttl/*.v rtl/ttl/extra/*.v rtl/mem/*.v rtl/uart/*.v rtl/misc/*.v rtl/sync/*.v rtl/boards/*.v rtl/video/*.v)
+TBS  := tb_gates tb_msi_comb tb_counters tb_memory tb_uart tb_sync_equiv tb_rut1 tb_rut2 tb_rut3 tb_dp1 tb_vt52 tb_vt52_sync tb_vt52_sync_alt tb_vga
 
 all: $(TBS)
 
@@ -38,7 +38,7 @@ wave: tb/tb_rut1_wave.v $(RTL)
 # ROM paths in the board tops are relative to this folder.
 YOSYS    ?= yosys
 TTL_SEQ  := sn74161 sn74164 sn74175 sn74193 sn7474 sn7490 sn7493 sn7495 sn74107 sn74121
-SYN_RTL  := rtl/vt52_sync.v $(wildcard rtl/sync/*.v) rtl/mem/prom.v rtl/uart/tr1402_stub_sync.v \
+SYN_RTL  := rtl/vt52_sync.v $(wildcard rtl/sync/*.v rtl/video/*.v) rtl/mem/prom.v rtl/uart/tr1402_stub_sync.v \
             $(filter-out $(foreach c,$(TTL_SEQ),rtl/ttl/$(c).v rtl/ttl/extra/$(c).v), \
                          $(wildcard rtl/ttl/*.v rtl/ttl/extra/*.v))
 
@@ -51,7 +51,7 @@ build/ice40hx8k_evb.json: $(SYN_RTL) $(wildcard $(ICE40_DIR)/*.v) roms/23-124a9.
 	@mkdir -p build
 	$(YOSYS) -l build/ice40hx8k_evb_yosys.log -p "read_verilog -defer $(SYN_RTL) $(wildcard $(ICE40_DIR)/*.v); synth_ice40 -top ice40hx8k_evb -json $@"
 build/ice40hx8k_evb.asc: build/ice40hx8k_evb.json $(ICE40_DIR)/ice40hx8k_evb.pcf
-	$(NEXTPNR_ICE40) --hx8k --package ct256 --json $< --pcf $(ICE40_DIR)/ice40hx8k_evb.pcf --asc $@
+	$(NEXTPNR_ICE40) --hx8k --package ct256 --freq 27.7 --json $< --pcf $(ICE40_DIR)/ice40hx8k_evb.pcf --asc $@
 build/ice40hx8k_evb.bin: build/ice40hx8k_evb.asc
 	$(ICEPACK) $< $@
 

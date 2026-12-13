@@ -20,9 +20,11 @@ module prom #(
 );
   reg [DATA_W-1:0] mem [0:(1<<ADDR_W)-1];
   integer i;
+  // Blank (all ones) unless INIT is given. The fill and $readmemh are not
+  // both done: yosys drops the contents when a fill is followed by a load.
   initial begin
-    for (i = 0; i < (1<<ADDR_W); i = i + 1) mem[i] = {DATA_W{1'b1}};
     if (INIT != "") $readmemh(INIT, mem);
+    else for (i = 0; i < (1<<ADDR_W); i = i + 1) mem[i] = {DATA_W{1'b1}};
   end
   wire [DATA_W-1:0] w = mem[A];
   genvar b;
