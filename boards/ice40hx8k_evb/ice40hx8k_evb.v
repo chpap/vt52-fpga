@@ -37,7 +37,10 @@ module ice40hx8k_evb (
     .EN_CYCLE_L(), .HORIZ_L(), .SYNC_L(), .H_FLY_H(), .VERT_H(), .TSC_L(),
     .AUTO_INC_X_H(), .VSR_LD_H(), .CURSOR_LD_H(), .HZ60_J(), .INIT_L(),
     // J2: DP board
-    .DO(7'h00), .M2B(1'b0), .M2U(1'b0), .RUFL(1'b0),
+    // DP2/DP3 (not built yet): no RAM write, no page selected
+    .DP2_LD_RAM_L(1'b1), .DP3_PAGE1_SEL_L(1'b1), .DP3_PAGE2_SEL_L(1'b1),
+    .DP3_X(7'h00), .DP3_Y(4'h0), .DP3_CURSOR_H(1'b0), .DO(), .DP1_B_CURSOR_H(),
+    .M2B(1'b0), .M2U(1'b0), .RUFL(1'b0),
     .MUX_A(1'b0), .MUX_B(1'b0),
     .AC(7'h7F),                         // DP board bus idle high
     .FLAG_L(1'b1),                      // no jumps

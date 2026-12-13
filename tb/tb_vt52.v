@@ -1,12 +1,14 @@
 // tb_vt52 -- smoke test of the vt52 top level (RUT board: rut1 + rut2 + rut3).
 // The DP board is absent: FLAG L is held high, so tests never jump, and the
-// testbench drives MUX A/B, AC, DO and the serial line itself. It checks that
+// testbench drives MUX A/B, AC, the DP2/DP3 inputs of DP1 and the serial line. It checks that
 // the sheets are wired to each other:
 //   - E1 -> RUT1: the timing chain and video clocks run (B OSC A, HORIZ L)
 //   - RUT1 -> RUT3: the PC steps through the ROM (same reference as tb_rut3)
 //   - RUT3 -> RUT2: DI = ROM bits D..H with MUX = 0, and RUT3-B/C reach the
 //     mode bits; DI = AC with MUX = 1
 //   - RUT1 -> RUT2: the baud clock reaches the UART (idle line stays marking)
+//   - RUT2 -> DP1 -> RUT2: AC written to RAM through DI comes back on DO
+//     after the T2H buffer load
 `timescale 1ns/1ps
 module tb_vt52;
   `include "check.vh"
@@ -24,6 +26,9 @@ module tb_vt52;
   wire UR, UT, EOC, KEY_CLICK_L, A, D, E, F, G, H, BB, BC, TRANS_DATA_L;
   wire LD_PC_L, PC_CLK_L;
   tri1 CTRL_KEY_L;
+  reg  ld_ram_l = 1'b1, page1_l = 1'b1;
+  reg  [6:0] dp_x = 7'd5;
+  wire [6:0] DO;
 
   wire OSC;
   osc #(.FREQ_MHZ(13.824)) E1 (.OUT(OSC));
@@ -36,7 +41,9 @@ module tb_vt52;
     .EN_CYCLE_L(EN_CYCLE_L), .HORIZ_L(HORIZ_L), .SYNC_L(SYNC_L), .H_FLY_H(H_FLY_H),
     .VERT_H(VERT_H), .TSC_L(TSC_L), .AUTO_INC_X_H(AUTO_INC_X_H), .VSR_LD_H(VSR_LD_H),
     .CURSOR_LD_H(CURSOR_LD_H), .HZ60_J(HZ60_J), .INIT_L(INIT_L),
-    .DO(7'h00), .M2B(1'b0), .M2U(1'b0), .RUFL(1'b0), .MUX_A(MUX_A), .MUX_B(MUX_B),
+    .DP2_LD_RAM_L(ld_ram_l), .DP3_PAGE1_SEL_L(page1_l), .DP3_PAGE2_SEL_L(1'b1),
+    .DP3_X(dp_x), .DP3_Y(4'h3), .DP3_CURSOR_H(1'b0), .DO(DO), .DP1_B_CURSOR_H(),
+    .M2B(1'b0), .M2U(1'b0), .RUFL(1'b0), .MUX_A(MUX_A), .MUX_B(MUX_B),
     .AC(AC), .FLAG_L(FLAG_L), .IROM(IROM),
     .DI(DI), .B(B), .UR(UR), .UT(UT), .EOC(EOC), .KEY_CLICK_L(KEY_CLICK_L),
     .A(A), .D(D), .E(E), .F(F), .G(G), .H(H), .BB(BB), .BC(BC),
@@ -97,6 +104,15 @@ module tb_vt52;
     #(200_000);
     ac_drv = 7'h2A;
     #(200_000);
+    // DP1: write AC (via the DI mux, MUX = 1) at X 5, Y 3, then X 6, and read both back
+    page1_l = 1'b0;
+    ac_drv = 7'h31; #2000 ld_ram_l = 1'b0; #500 ld_ram_l = 1'b1; #500;
+    dp_x = 7'd6; ac_drv = 7'h4E; #2000 ld_ram_l = 1'b0; #500 ld_ram_l = 1'b1; #500;
+    dp_x = 7'd5; #3000;                       // at least one T2H after the address settles
+    `CHECK(DO === 7'h31, "DO = RAM at X 5")
+    dp_x = 7'd6; #3000;
+    `CHECK(DO === 7'h4E, "DO = RAM at X 6")
+    $display("  DP1 read back %o, %o", 7'h31, DO);
     $display("  %0d B OSC A, %0d lines, %0d instructions (%0d PC checks), DI checks: %0d ROM, %0d AC, PC now %o",
              n_osc, n_horiz, n_te, n_pc, n_di, n_ac, PC);
     `CHECK(n_osc > 1000, "B OSC A runs")

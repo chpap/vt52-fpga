@@ -14,6 +14,9 @@
 //   RUT1 -> RUT2: INIT H, CFF L, baud clocks 9600..75 and 110
 //   RUT1 -> RUT3: TE, TW, TH, TJ, INIT L, B INIT L
 //   RUT3 -> RUT2: RUT3-B, RUT3-C, and ROM bits D..H (also on J2) into the DI mux
+//   RUT1 -> DP1:  T2H (J1-9), loads the memory buffer
+//   RUT2 -> DP1:  DI0..DI6 (J2), RAM data in
+//   DP1 -> RUT2:  DO0..DO6 (J2), memory buffer, also to J6/J7
 //
 // Switch and jumper settings are passed down as parameters (see each sheet).
 
@@ -29,6 +32,8 @@ module vt52_sync #(
   parameter W2 = 0, parameter W3 = 1, parameter W4 = 1, parameter W5 = 0, parameter W6 = 0,
   // RUT3
   parameter W1 = 0, parameter W12 = 1,
+  // DP1
+  parameter PAGE2 = 1,         // 0 = VT51 (no page 2 RAM)
   parameter ROM_E29 = "../roms/23-124a9.hex",
   parameter ROM_E26 = "../roms/23-125a9.hex",
   parameter ROM_E37 = "../roms/23-126a9.hex",
@@ -59,13 +64,20 @@ module vt52_sync #(
   output wire HZ60_J,           // J1-14
   output wire INIT_L,           // J6-4
   // ---- J2: DP board
-  input  wire [6:0] DO,
   input  wire M2B, M2U, RUFL,
   input  wire MUX_A, MUX_B,
   input  wire [6:0] AC,
   input  wire FLAG_L,           // J2-53
   input  wire IROM,             // J2-51
-  output wire [6:0] DI,
+  output wire [6:0] DI,         // also DP1 RAM data in
+  output wire [6:0] DO,         // DP1 memory buffer (J2, J6, J7)
+  output wire DP1_B_CURSOR_H,
+  // ---- DP2 / DP3 signals into DP1 (until those sheets exist)
+  input  wire DP2_LD_RAM_L,
+  input  wire DP3_PAGE1_SEL_L, DP3_PAGE2_SEL_L,
+  input  wire [6:0] DP3_X,
+  input  wire [3:0] DP3_Y,
+  input  wire DP3_CURSOR_H,
   output wire [4:0] B,
   output wire UR, UT, EOC,
   output wire KEY_CLICK_L,      // J2-2
@@ -134,6 +146,16 @@ module vt52_sync #(
     .A(A), .D(D), .E(E), .F(F), .G(G), .H(H), .BB(BB), .BC(BC),
     .RUT3_B(rut3_b), .RUT3_C(rut3_c),
     .PC(PC), .LD_PC_L(LD_PC_L), .PC_CLK_L(PC_CLK_L)
+  );
+
+  // ---------------------------------------------------------------- DP1: screen RAM, memory buffer
+  dp1_sync #(.PAGE2(PAGE2)) DP1 (
+    .CLK(CLK),
+    .DP3_PAGE1_SEL_L(DP3_PAGE1_SEL_L), .DP3_PAGE2_SEL_L(DP3_PAGE2_SEL_L),
+    .DP3_X(DP3_X), .DP3_Y(DP3_Y), .DP3_CURSOR_H(DP3_CURSOR_H),
+    .DP2_LD_RAM_L(DP2_LD_RAM_L), .T2H(T2H), .DI(DI),
+    .DO(DO), .DP1_B_CURSOR_H(DP1_B_CURSOR_H),
+    .DP1_A0(), .DP1_A1(), .DP1_A4(), .DP1_A5()
   );
 
 endmodule

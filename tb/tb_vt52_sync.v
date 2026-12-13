@@ -20,6 +20,12 @@ module tb_vt52_sync;
 
   // ---- shared inputs
   reg FLAG_L = `FLAG_INIT, MUX_A = 1'b0;
+  reg ld_ram_l = 1'b1, page1_l = 1'b0;
+  reg [6:0] dp_x = 0;
+  reg [3:0] dp_y = 0;
+  wire [6:0] a_do, s_do;
+  reg  [6:0] ac_val = 7'h7F;
+  wire [6:0] a_ac = ac_val;                // DP side of the AC bus
 
   // ---- async reference
   wire [9:0] a_pc;  wire [6:0] a_di;  wire [7:0] a_rom;
@@ -28,8 +34,10 @@ module tb_vt52_sync;
     .OSC(OSC), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
     .SVID(1'b1), .ZCAV(1'b1), .SCFF(1'b1), .MODE1_L(1'b1),
     .TE(a_te), .HORIZ_L(a_horiz),
-    .DO(7'h00), .M2B(1'b0), .M2U(1'b0), .RUFL(1'b0), .MUX_A(MUX_A), .MUX_B(1'b0),
-    .AC(), .FLAG_L(FLAG_L), .IROM(1'b1), .DI(a_di),
+    .DP2_LD_RAM_L(ld_ram_l), .DP3_PAGE1_SEL_L(page1_l), .DP3_PAGE2_SEL_L(1'b1),
+    .DP3_X(dp_x), .DP3_Y(dp_y), .DP3_CURSOR_H(1'b0), .DP1_B_CURSOR_H(),
+    .M2B(1'b0), .M2U(1'b0), .RUFL(1'b0), .MUX_A(MUX_A), .MUX_B(1'b0),
+    .AC(a_ac), .FLAG_L(FLAG_L), .IROM(1'b1), .DI(a_di), .DO(a_do),
     .A(a_rom[7]), .BB(a_rom[6]), .BC(a_rom[5]), .D(a_rom[4]), .E(a_rom[3]),
     .F(a_rom[2]), .G(a_rom[1]), .H(a_rom[0]),
     .REC_DATA_H(1'b1), .CTRL_KEY_L(), .BRK_KEY_L(1'b1), .PC(a_pc)
@@ -42,12 +50,39 @@ module tb_vt52_sync;
     .CLK(CLK), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
     .SVID(1'b1), .ZCAV(1'b1), .SCFF(1'b1), .MODE1_L(1'b1),
     .TE(s_te), .HORIZ_L(s_horiz),
-    .DO(7'h00), .M2B(1'b0), .M2U(1'b0), .RUFL(1'b0), .MUX_A(MUX_A), .MUX_B(1'b0),
-    .AC(7'h7F), .FLAG_L(FLAG_L), .IROM(1'b1), .DI(s_di),
+    .DP2_LD_RAM_L(ld_ram_l), .DP3_PAGE1_SEL_L(page1_l), .DP3_PAGE2_SEL_L(1'b1),
+    .DP3_X(dp_x), .DP3_Y(dp_y), .DP3_CURSOR_H(1'b0), .DP1_B_CURSOR_H(),
+    .M2B(1'b0), .M2U(1'b0), .RUFL(1'b0), .MUX_A(MUX_A), .MUX_B(1'b0),
+    .AC(ac_val), .FLAG_L(FLAG_L), .IROM(1'b1), .DI(s_di), .DO(s_do),
     .A(s_rom[7]), .BB(s_rom[6]), .BC(s_rom[5]), .D(s_rom[4]), .E(s_rom[3]),
     .F(s_rom[2]), .G(s_rom[1]), .H(s_rom[0]),
     .REC_DATA_H(1'b1), .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1), .PC(s_pc)
   );
+
+  // ---- DP1: in step with the machine, as DP2/DP3 would be. Every 4th T2H
+  // fall moves X/Y and the AC value; once the DI mux reads AC (second half),
+  // every other move also writes. DO is compared at the T2H loads that read an
+  // address set one T2H earlier (the 2102 needs 500 ns).
+  integer k = 0, ndo = 0, ndo_bad = 0, ndo_data = 0;
+  reg settled = 0;
+  always @(negedge A.T2H) begin
+    #300;
+    if (settled && A.INIT_L === 1'b1) begin
+      ndo = ndo + 1;
+      if (a_do !== 7'h7F && a_do !== 7'h00) ndo_data = ndo_data + 1;
+      if (a_do !== s_do) begin
+        ndo_bad = ndo_bad + 1;
+        if (ndo_bad <= 5) $display("    DO at %0t: async %o sync %o", $time, a_do, s_do);
+      end
+    end
+    k = k + 1;
+    settled = (k % 4 != 0);
+    if (k % 4 == 0) begin
+      dp_x = (dp_x + 7) % 80; if (dp_x < 7) dp_y = dp_y + 1;
+      ac_val = $random;
+      if (MUX_A && k % 8 == 0) begin #100 ld_ram_l = 0; #300 ld_ram_l = 1; end
+    end
+  end
 
   // ---- baud clocks (internal nets)
   wire a_b9600 = A.b9600, s_b9600 = S.b9600, a_b110 = A.b110, s_b110 = S.b110;
@@ -93,6 +128,8 @@ module tb_vt52_sync;
     $display("  lines %0d / %0d, 9600 period %.1f / %.1f ns, 110 period %.0f / %.0f ns",
              nh_a, nh_s, pa96, ps96, pa110, ps110);
     `CHECK(ns > 1400 && nmis == 0, "PC, ROM and DI streams match")
+    $display("  DO compared at %0d T2H loads (%0d with written data), %0d mismatches", ndo, ndo_data, ndo_bad);
+    `CHECK(ndo > 1000 && ndo_data > 100 && ndo_bad == 0, "DO matches")
     `CHECK(nh_s >= nh_a - 1 && nh_s <= nh_a + 1, "same number of scan lines")
     `CHECK(ps96 > pa96 * 0.97 && ps96 < pa96 * 1.03, "9600 baud period")
     `CHECK(ps110 > pa110 * 0.97 && ps110 < pa110 * 1.03, "110 baud period")
