@@ -19,7 +19,12 @@ module tb_rut1_wave;
   reg  SVID = 1'b1, ZCAV = 1'b1, SCFF = 1'b1;
   reg  R_INIT_H = 1'b0, DIS_OSC_L = 1'b1, EXT_H = 1'b1;
 
+  // E1: the crystal oscillator, now outside the sheet
+  wire OSC;
+  osc #(.FREQ_MHZ(13.824)) E1 (.OUT(OSC));
+
   rut1 dut (
+    .OSC(OSC),
     .DIS_OSC_L(DIS_OSC_L), .EXT_H(EXT_H), .R_INIT_H(R_INIT_H),
     .SVID(SVID), .ZCAV(ZCAV), .SCFF(SCFF),
     .B_OSC_A(B_OSC_A), .TE(TE), .TF(TF), .TW(TW), .TG(TG), .TH(TH), .TJ(TJ),

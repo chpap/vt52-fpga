@@ -10,7 +10,12 @@ module tb_rut1;
   reg  SVID = 1'b1, ZCAV = 1'b1, SCFF = 1'b1;
 
   // DIS OSC L, EXT H and R INIT H left floating (z): the board's pull-ups/downs apply.
+  // E1: the crystal oscillator, now outside the sheet
+  wire OSC;
+  osc #(.FREQ_MHZ(13.824)) E1 (.OUT(OSC));
+
   rut1 dut (
+    .OSC(OSC),
     .DIS_OSC_L(1'bz), .EXT_H(1'bz), .R_INIT_H(1'bz),
     .SVID(SVID), .ZCAV(ZCAV), .SCFF(SCFF),
     .B_OSC_A(B_OSC_A), .TE(TE), .TF(TF), .TW(TW), .TG(TG), .TH(TH), .TJ(TJ),
@@ -25,7 +30,7 @@ module tb_rut1;
 
   // A second board strapped for 50 Hz (W7 inserted): only its frame rate is checked.
   wire VERT50, INIT50;
-  rut1 #(.W7(1)) dut50 (.DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
+  rut1 #(.W7(1)) dut50 (.OSC(OSC),.DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
     .SVID(1'b1), .ZCAV(1'b1), .SCFF(1'b1), .VERT_H(VERT50), .INIT_H(INIT50));
   pmeter m_v50 (.sig(VERT50), .en(!INIT50));
 

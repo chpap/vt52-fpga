@@ -6,7 +6,8 @@
 // (J1, J2, J3, J6) and the sheet's cross-references (RUT1-xxx) are ports.
 //
 // Contents of the sheet:
-//   E1        13.824 MHz oscillator, gated by DIS OSC L / EXT H (E9)
+//   E1        13.824 MHz oscillator: a port (OSC, E1 pin 3); drive it with
+//             rtl/misc/osc.v. Gated by DIS OSC L / EXT H (E9)
 //   Q1        power-up reset -> INIT H, INIT L, B INIT L (E9, E30)
 //   E2,E3     9-state walking-zero ring counter (dot clock / 9 = 1.536 MHz)
 //   E10,E6    time states TE TF TW TG TH TJ, T2H, EN CYCLE H
@@ -46,9 +47,10 @@ module rut1 #(
   parameter W9  = 0,
   parameter W10 = 0,
   parameter W11 = 1,
-  parameter POR_NS = 2000,
-  parameter real OSC_MHZ = 13.824
+  parameter POR_NS = 2000
 ) (
+  // E1 crystal oscillator output (pin 3), 13.824 MHz
+  input  wire OSC,
   // J3 (inputs with pull-ups on this sheet)
   input  wire DIS_OSC_L,        // J3-9   R14 pull-up: stop the crystal
   input  wire EXT_H,            // J3-11  R15 pull-up: external clock in
@@ -112,7 +114,7 @@ module rut1 #(
   wire q1_col = ~(por | r_init_h);
 
   // ---------------------------------------------------------------- nets
-  wire osc;                         // E1-3
+  wire osc = OSC;                   // E1-3
   wire e9_11;                       // gated oscillator
   wire ring_a, ring_b, ring_c, ring_d, ring_e, ring_f, ring_g, ring_h; // E2 QA..QH
   wire e3_8;                        // all-ones detect (ring feedback)
@@ -147,9 +149,6 @@ module rut1 #(
   tri1 hz60_j;                      // R37 pull-up, W7 to ground when in
   assign hz60_j = W7 ? 1'b0 : 1'bz;
   assign HZ60_J = hz60_j;
-
-  // ---------------------------------------------------------------- E1 oscillator
-  osc #(.FREQ_MHZ(OSC_MHZ)) E1 (.OUT(osc));
 
   // ---------------------------------------------------------------- E9 7400
   // 13,12->11 osc gate; 9,10->8 B OSC A; 1,2->3 INIT H; 4,5->6 INIT L

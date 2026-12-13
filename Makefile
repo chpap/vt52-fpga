@@ -2,7 +2,7 @@
 IVERILOG ?= iverilog
 VVP      ?= vvp
 RTL  := $(wildcard rtl/ttl/*.v rtl/ttl/extra/*.v rtl/mem/*.v rtl/uart/*.v rtl/misc/*.v rtl/sync/*.v rtl/boards/*.v)
-TBS  := tb_gates tb_msi_comb tb_counters tb_memory tb_uart tb_sync_equiv tb_rut1
+TBS  := tb_gates tb_msi_comb tb_counters tb_memory tb_uart tb_sync_equiv tb_rut1 tb_rut2
 
 all: $(TBS)
 
