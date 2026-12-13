@@ -1,0 +1,119 @@
+[timestart] 0
+[size] 1400 900
+[pos] -1 -1
+*-22.000000 0 -1
+[treeopen] tb_rut1_wave.
+[sst_width] 220
+[signals_width] 200
+@800200
+-Clock & reset
+@28
+tb_rut1_wave.B_OSC_A
+@28
+tb_rut1_wave.INIT_H
+@28
+tb_rut1_wave.INIT_L
+@28
+tb_rut1_wave.BINIT_L
+@28
+tb_rut1_wave.R_INIT_H
+@1000200
+-Clock & reset
+@800200
+-Ring counter
+@22
+tb_rut1_wave.ring[7:0]
+@28
+tb_rut1_wave.dut.e3_8
+@1000200
+-Ring counter
+@800200
+-Time states
+@28
+tb_rut1_wave.EN_CYCLE_L
+@28
+tb_rut1_wave.TE
+@28
+tb_rut1_wave.TF
+@28
+tb_rut1_wave.TW
+@28
+tb_rut1_wave.TG
+@28
+tb_rut1_wave.TH
+@28
+tb_rut1_wave.TJ
+@28
+tb_rut1_wave.T2H
+@1000200
+-Time states
+@800200
+-Horizontal
+@22
+tb_rut1_wave.e27[3:0]
+@28
+tb_rut1_wave.B9600
+@22
+tb_rut1_wave.e18[3:0]
+@28
+tb_rut1_wave.HORIZ_L
+@28
+tb_rut1_wave.SYNC_L
+@28
+tb_rut1_wave.H_FLY_H
+@1000200
+-Horizontal
+@800200
+-Video
+@28
+tb_rut1_wave.SVID
+@28
+tb_rut1_wave.ZCAV
+@28
+tb_rut1_wave.SCFF
+@28
+tb_rut1_wave.dut.vid
+@28
+tb_rut1_wave.dut.vsr_t
+@28
+tb_rut1_wave.VSR_LD_H
+@28
+tb_rut1_wave.AUTO_INC_X_H
+@28
+tb_rut1_wave.CFF_L
+@28
+tb_rut1_wave.CURSOR_LD_H
+@1000200
+-Video
+@800200
+-Baud
+@28
+tb_rut1_wave.B4800
+@28
+tb_rut1_wave.B2400
+@28
+tb_rut1_wave.B1200
+@28
+tb_rut1_wave.B600
+@28
+tb_rut1_wave.B300
+@28
+tb_rut1_wave.B150
+@28
+tb_rut1_wave.B110
+@28
+tb_rut1_wave.B75
+@1000200
+-Baud
+@800200
+-Vertical
+@22
+tb_rut1_wave.e5[3:0]
+@28
+tb_rut1_wave.VERT_H
+@28
+tb_rut1_wave.TSC_L
+@28
+tb_rut1_wave.HZ60_J
+@1000200
+-Vertical
