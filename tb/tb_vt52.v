@@ -24,6 +24,8 @@ module tb_vt52;
 
   reg  R_INIT_H = 1'b0;
   reg  CSF_L = 1'b0, CCF_L = 1'b0, KEY_UP_H = 1'b1;
+  time t_w = 0;                    // last RAM write (DO staleness check)
+  reg  [6:0] w_old;
   wire [6:0] AC, DI, DO, X;
   wire [4:0] B, Y;
   wire [9:0] PC;
@@ -205,8 +207,6 @@ module tb_vt52;
   reg  [10:0] cur_a = 0;
   reg  [10:0] hist_a [0:3];
   time        hist_t [0:3];
-  time t_w = 0;
-  reg  [6:0] w_old;
   integer k;
   initial for (k = 0; k < 4; k = k + 1) begin hist_a[k] = 0; hist_t[k] = 0; end
   always @(m_x or m_x8 or m_y) if (started && xy(m_x, m_x8, m_y) != cur_a) begin

@@ -66,7 +66,7 @@ module tb_chargen;
 
   // ---- one frame of VID Z H as a picture: build/screen.pbm (900 x 256 dots,
   // one row per scan line, starting after a vertical sync)
-  integer fd = 0, col = 0, row = -1;
+  integer fd = 0, col = 0, row = -1, i2;
   reg     grab = 0;
   reg [899:0] line;
   always @(posedge B_OSC_A) if (grab && row >= 0 && col < 900) begin line[899 - col] = (VID === 1'b1); col = col + 1; end
@@ -78,7 +78,6 @@ module tb_chargen;
     row = row + 1; col = 0; line = 0;
     if (row == 256) begin grab = 0; $fclose(fd); end
   end
-  integer i2;
 
   integer i, nb = 0;
   initial begin
