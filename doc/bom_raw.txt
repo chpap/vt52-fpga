@@ -1,0 +1,131 @@
+# RUT 5411743 sheet 2 (pdf p19)
+RUT E1 OSC 13.824MHz crystal oscillator module
+RUT E2 74164
+RUT E3 7430
+RUT E4 7404
+RUT E5 74161
+RUT E6 7402
+RUT E7 74161
+RUT E8 7400
+RUT E9 7400
+RUT E10 7402
+RUT E11 7493
+RUT E13 7493
+RUT E14 74H10
+RUT E15 7400
+RUT E16 7400
+RUT E18 7490
+RUT E19 7402
+RUT E20 7474
+RUT E22 7474
+RUT E25 74H11
+RUT E27 74161
+RUT E30 7400
+RUT Q1 transistor (power-up reset)
+# RUT sheet 3 (p20)
+RUT E8 7400 (gate 1-3 drawn as inverter; label looks like 7402, sheet 2 says 7400)
+RUT E24 74153
+RUT E28 74153
+RUT E31 74H50
+RUT E32 74153
+RUT E35 7400
+RUT E36 74153
+RUT E39 7400
+RUT E40 7495 (B register low)
+RUT E41 7495 (B register high)
+RUT E44 1402 UART (TR1402A / AY-5-1013)
+RUT S1,S2 baud rotary switches; S3 parity switch; S4 keyclick
+# RUT sheet 4 (p21) microprogram ROM and PC
+RUT E17 PROM socket 256x4 page 4 (unused with 512x4 set)
+RUT E23 PROM socket 256x4 page 2 (unused with 512x4 set)
+RUT E33 PROM socket 256x4 page 2 (unused with 512x4 set)
+RUT E43 PROM socket 256x4 page 4 (unused with 512x4 set)
+RUT E21 PROM 512x4 (pages 3&4) 23-127A9 high nibble (6306A class)
+RUT E26 PROM 512x4 (pages 1&2) 23-125A9 high nibble
+RUT E29 PROM 512x4 (pages 1&2) 23-124A9 low nibble
+RUT E37 PROM 512x4 (pages 3&4) 23-126A9 low nibble
+RUT E12 7400
+RUT E14 74H10
+RUT E22 7474 (flag test FF)
+RUT E25 74H11
+RUT E30 7400
+RUT E31 74H50
+RUT E34 7400
+RUT E38 74161 (PC 4-7)
+RUT E42 7474 (PC 8-9 page FFs)
+RUT E45 74161 (PC 0-3)
+RUT E46 74161 (PC load / ... D0-3)
+# DP 5411745 sheet 2 (p14) memory
+DP E46-E52 2102 (page 1 RAM, 7 bits)
+DP E39-E45 2102 (page 2 RAM, deleted for VT51)
+DP E38 74157 (RAM address mux)
+DP E32 74H50
+DP E33 7495 (memory buffer, DO3-6)
+DP E26 7495 (memory buffer, DO0-2 + cursor)
+# DP sheet 3 (p15) decoders / flags
+DP E1 7442 (E decoder)
+DP E4 7442 (F decoder)
+DP E5 7400
+DP E6 74H11
+DP E7 74155 (G decoder)
+DP E8 74150 (flag select)
+DP E9 7400
+DP E10 7402
+DP E11 7400
+DP E12 7400
+DP E13 7474 (write F/F, bell F/F)
+DP E14 74H10
+DP E15 7400
+DP E16 7400
+DP E17 7442 (Q decoder)
+DP E18 7400
+DP E19 7400
+DP E20 7400
+DP E21 74H10
+DP E22 7406 (ROM bus OC drivers A,E,F,G,H; bell driver)
+DP E24 74H11
+DP K1 relay/reed (bell), L1 + D1 D664 (bell coil)
+# DP sheet 4 (p16) registers / video
+DP E2 7495 (video shift register)
+DP E3 7495 (video shift register)
+DP E12 7400
+DP E14 74H10
+DP E15 7400
+DP E18 7400
+DP E23 7400
+DP E24 74H11
+DP E25 7474
+DP E27 74193 (X reg low)
+DP E28 8242
+DP E29 7485 (AC vs RAM compare low)
+DP E30 74193 (AC low)
+DP E31 74193 (Y reg)
+DP E32 74H50
+DP E34 74193 (X reg high)
+DP E35 8242
+DP E36 7485 (compare high)
+DP E37 74193 (AC high)
+# Keyboard 5411170 (p23/p24)
+KBD E1 7430
+KBD E2 7430
+KBD E7 7430
+KBD E8 7430
+KBD E9 7430
+KBD E10 7430
+KBD E11 7430
+KBD E12 7430
+KBD E13 7430
+KBD E14 7430
+KBD E5 74150 (key sense mux, AC3-6 select)
+KBD E6 7442 (row drive, AC0-2)
+KBD E3 74175 (LED latch, VT61/VT62 only)
+KBD E4 74175 (LED latch, VT61/VT62 only)
+# 8K character generator 5411815 (p42)
+CG E1 2608 (DEC 23-002B4, 1Kx8 mask ROM, 7 outputs used)
+CG E2 7404
+CG E3 7404
+# VT50 EIA adapter 5411448 (p39)
+EIA E1 1489 (MC1489 quad RS-232 receiver)
+EIA E2 1488 (MC1488 quad RS-232 driver)
+# 20 mA current loop 5411759 (p41): E1,E2 optocouplers + discrete transistors (analog)
+# Monitor 5410886 (p8): DEC 741 and LM301 op-amps (analog)
