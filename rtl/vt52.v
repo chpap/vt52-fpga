@@ -1,7 +1,7 @@
 // vt52.v -- VT52 top level.
 //
 // So far this holds the ROM, UART & TIMING board (5411743): its three logic
-// sheets rut1, rut2 and rut3, plus the E1 crystal oscillator, wired to each
+// sheets rut1, rut2 and rut3, wired to each
 // other by their cross-sheet signals (RUT1-xx, RUT3-xx). Signals that leave
 // the board on J1..J6 are the ports of this module, named as on the drawings,
 // until the DP board, keyboard and character generator are added here.
@@ -12,6 +12,8 @@
 //   RUT3 -> RUT2: RUT3-B, RUT3-C, and ROM bits D..H (also on J2) into the DI mux
 //
 // Switch and jumper settings are passed down as parameters (see each sheet).
+// The E1 13.824 MHz crystal oscillator is outside, on the OSC input, so that a
+// simulation can use the osc model and an FPGA can feed it from a PLL.
 
 `timescale 1ns/1ps
 
@@ -20,7 +22,6 @@ module vt52 #(
   parameter W7  = 0,           // 0 = 60 Hz, 1 = 50 Hz
   parameter W8  = 1, parameter W9 = 0, parameter W10 = 0, parameter W11 = 1,
   parameter POR_NS = 2000,
-  parameter real OSC_MHZ = 13.824,
   // RUT2
   parameter S1 = 1, parameter S2 = 4, parameter S3 = 1, parameter S4 = 0,
   parameter W2 = 0, parameter W3 = 1, parameter W4 = 1, parameter W5 = 0, parameter W6 = 0,
@@ -31,6 +32,8 @@ module vt52 #(
   parameter ROM_E37 = "../roms/23-126a9.hex",
   parameter ROM_E21 = "../roms/23-127a9.hex"
 ) (
+  // ---- E1 oscillator output (13.824 MHz)
+  input  wire OSC,
   // ---- J3
   input  wire DIS_OSC_L,        // J3-9
   input  wire EXT_H,            // J3-11
@@ -79,17 +82,13 @@ module vt52 #(
 );
 
   // ---------------------------------------------------------------- cross-sheet nets
-  wire osc;
   wire init_h, binit_l, cff_l;
   wire b9600, b4800, b2400, b1200, b600, b300, b150, b110, b75;
   wire rut3_b, rut3_c;
 
-  // ---------------------------------------------------------------- E1 oscillator
-  osc #(.FREQ_MHZ(OSC_MHZ)) E1 (.OUT(osc));
-
   // ---------------------------------------------------------------- RUT1: timing
   rut1 #(.W7(W7), .W8(W8), .W9(W9), .W10(W10), .W11(W11), .POR_NS(POR_NS)) RUT1 (
-    .OSC(osc), .DIS_OSC_L(DIS_OSC_L), .EXT_H(EXT_H), .R_INIT_H(R_INIT_H),
+    .OSC(OSC), .DIS_OSC_L(DIS_OSC_L), .EXT_H(EXT_H), .R_INIT_H(R_INIT_H),
     .SVID(SVID), .ZCAV(ZCAV), .SCFF(SCFF),
     .B_OSC_A(B_OSC_A),
     .TE(TE), .TF(TF), .TW(TW), .TG(TG), .TH(TH), .TJ(TJ), .T2H(T2H),

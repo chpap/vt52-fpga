@@ -25,7 +25,11 @@ module tb_vt52;
   wire LD_PC_L, PC_CLK_L;
   tri1 CTRL_KEY_L;
 
+  wire OSC;
+  osc #(.FREQ_MHZ(13.824)) E1 (.OUT(OSC));
+
   vt52 dut (
+    .OSC(OSC),
     .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(R_INIT_H),
     .SVID(1'b1), .ZCAV(1'b1), .SCFF(1'b1), .MODE1_L(1'b1),
     .B_OSC_A(B_OSC_A), .TE(TE), .TF(TF), .TW(TW), .TG(TG), .TH(TH), .TJ(TJ), .T2H(T2H),
