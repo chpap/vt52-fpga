@@ -6,8 +6,12 @@
 // 13.824 MHz crystal oscillator.
 //
 // Keyboard: a PS/2 keyboard on the USB HID port (the board's PIC24 presents a USB keyboard as PS/2), read by the keyboard sheet
-// (kb_sync inside vt52_sync). Every other vt52 input is tied to a fixed value
-// (the idle level a real terminal sees with no line attached).
+// (kb_sync inside vt52_sync).
+//
+// Serial line: the FTDI USB-UART on the PROG/UART micro-USB port (J6), TTL
+// levels (idle high). REC DATA H is low on mark, so the receive line is
+// inverted; TRANS DATA L is already high on mark. Every other vt52 input is
+// tied to a fixed value.
 //
 // Video: the VGA connector, made by vga_doubler from the VT52's 15 kHz
 // signals; and the raw VT52 monitor signals (video, H sync, V sync) on Pmod JA
@@ -25,7 +29,10 @@ module nexys_a7 (
   // VT52 monitor signals, 15.36 kHz, on Pmod JA pins 1, 2, 3
   output wire VT_VID, VT_HSYNC, VT_VSYNC,
   // PS/2 keyboard (F4, B2)
-  inout  wire PS2_CLK, PS2_DATA
+  inout  wire PS2_CLK, PS2_DATA,
+  // USB-UART bridge (FTDI): C4 = FTDI TX -> FPGA, D4 = FPGA -> FTDI RX
+  input  wire UART_TXD_IN,
+  output wire UART_RXD_OUT
 );
 
   // ---------------------------------------------------------------- clock
@@ -63,8 +70,8 @@ module nexys_a7 (
     .DP2_LD_RAM_L(), .DP3_CURSOR_H(), .DP1_B_CURSOR_H(),
     .UR(), .UT(), .EOC(), .KEY_CLICK_L(),
     .A(), .D(), .E(), .F(), .G(), .H(), .BB(), .BC(),
-    // J4: serial line idle (marking = REC DATA H low)
-    .REC_DATA_H(UART_BRIDGE_TXD), .TRANS_DATA_L(UART_BRIDGE_RXD),
+    // J4: serial line via the USB-UART (REC DATA H low = mark, TTL idle high)
+    .REC_DATA_H(~UART_TXD_IN), .TRANS_DATA_L(UART_RXD_OUT),
     // J5: keyboard (the keyboard sheet adds its BREAK key)
     .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1),
     .PS2_CLK(PS2_CLK), .PS2_DATA(PS2_DATA),
