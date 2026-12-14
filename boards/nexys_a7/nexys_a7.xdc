@@ -28,3 +28,6 @@ set_property -dict { PACKAGE_PIN E18 IOSTANDARD LVCMOS33 } [get_ports { VT_VSYNC
 # PS/2 keyboard: USB HID host (PIC24) on the USB host connector
 set_property -dict { PACKAGE_PIN F4 IOSTANDARD LVCMOS33 PULLUP true } [get_ports { PS2_CLK }]
 set_property -dict { PACKAGE_PIN B2 IOSTANDARD LVCMOS33 PULLUP true } [get_ports { PS2_DATA }]
+# UART Bridge: USB HID host (FTDI) on the USB host connector
+set_property -dict { PACKAGE_PIN C4 IOSTANDARD LVCMOS33} [get_ports { UART_BRIDGE_TXD }]
+set_property -dict { PACKAGE_PIN D4 IOSTANDARD LVCMOS33} [get_ports { UART_BRIDGE_RXD }]
