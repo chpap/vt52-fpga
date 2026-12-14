@@ -108,9 +108,9 @@ module rut3_sync #(
   // ---------------------------------------------------------------- flag test FF
   // E12/E14 form a gate latch; on an FPGA its feedback comes from a copy of the
   // output registered on CLK, so there is no combinational loop (see rut1_sync).
+  wire e12_3, e12_6, e12_8, e14_12, e14_8, nc_e12_11, nc_e14_6;
   reg flag_q = 1'b1;
   always @(posedge CLK) flag_q <= e12_6;
-  wire e12_3, e12_6, e12_8, e14_12, e14_8, nc_e12_11, nc_e14_6;
   // E12 7400: 1,2->3 ~A; 4,5->6 flag FF; 9,10->8 ~TE; 12,13->11 spare
   sn7400 E12 (
     .A1(A),       .B1(A),       .Y1(e12_3),

@@ -71,8 +71,8 @@ build/nexys_a7.json: $(SYN_RTL) $(wildcard rtl/kb/*.vh) $(wildcard $(NEXYS_DIR)/
 build/nexys_a7.fasm: build/nexys_a7.json $(NEXYS_DIR)/nexys_a7.xdc
 	$(NEXTPNR_HIMBAECHEL) --device $(NEXYS_PART) --json $< -o xdc=$(NEXYS_DIR)/nexys_a7.xdc -o fasm=$@ --router router2
 build/nexys_a7.bit: build/nexys_a7.fasm
-	python3 $(PRJXRAY)/utils/fasm2frames.py --part $(NEXYS_PART) --db-root $(PRJXRAY_DB)/artix7 $< build/nexys_a7.frames
-	$(PRJXRAY)/build/tools/xc7frames2bit --part_file $(PRJXRAY_DB)/artix7/$(NEXYS_PART)/part.yaml --part_name $(NEXYS_PART) --frm_file build/nexys_a7.frames --output_file $@
+	fasm2frames --part $(NEXYS_PART) --db-root $(PRJXRAY_DB)/artix7 $< build/nexys_a7.frames
+	xc7frames2bit --part_file $(PRJXRAY_DB)/artix7/$(NEXYS_PART)/part.yaml --part_name $(NEXYS_PART) --frm_file build/nexys_a7.frames --output_file $@
 
 clean:
 	rm -rf build
