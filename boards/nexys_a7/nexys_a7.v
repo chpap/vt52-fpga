@@ -64,7 +64,7 @@ module nexys_a7 (
     .UR(), .UT(), .EOC(), .KEY_CLICK_L(),
     .A(), .D(), .E(), .F(), .G(), .H(), .BB(), .BC(),
     // J4: serial line idle (marking = REC DATA H low)
-    .REC_DATA_H(1'b0), .TRANS_DATA_L(),
+    .REC_DATA_H(UART_BRIDGE_TXD), .TRANS_DATA_L(UART_BRIDGE_RXD),
     // J5: keyboard (the keyboard sheet adds its BREAK key)
     .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1),
     .PS2_CLK(PS2_CLK), .PS2_DATA(PS2_DATA),
