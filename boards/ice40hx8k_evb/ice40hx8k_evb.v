@@ -6,8 +6,20 @@
 // 13.824 MHz crystal oscillator (13.839 MHz here, +0.11 %).
 //
 // Keyboard: a PS/2 keyboard on the iCE40-IO add-on's PS/2 connector, read by the keyboard sheet
-// (kb_sync inside vt52_sync). Every other vt52 input is tied to a fixed value
-// (the idle level a real terminal sees with no line attached).
+// (kb_sync inside vt52_sync).
+//
+// Serial line: the board's UART pins on the PGM1 header (pin 3 RxD = FPGA L11,
+// pin 4 TxD = FPGA T16), TTL levels (idle high); connect a 3.3 V USB-serial
+// adapter there. REC DATA H is low on mark, so the receive line is inverted;
+// TRANS DATA L is already high on mark. S1 = 3 (full duplex, transmit follows
+// S2) and S2 = G (9600 baud).
+//
+// On-line / off-line: holding BUT1 for LONG_PRESS_CYC clock cycles (1 s)
+// toggles the terminal between on-line and off-line, through vt52_sync's
+// OFF_LINE_L input (the same node S1 position 1 grounds). It starts on-line;
+// LED1 is lit while on-line. Short presses do nothing.
+//
+// Every other vt52 input is tied to a fixed value.
 //
 // Video: VGA through the Olimex iCE40-IO add-on (pins as in the iCE40-IO
 // demos), made by vga_doubler from the VT52's 15 kHz signals; and the raw
@@ -17,7 +29,9 @@
 //
 // ROM image paths are relative to the directory yosys runs in (the repo root).
 
-module ice40hx8k_evb (
+module ice40hx8k_evb #(
+  parameter LONG_PRESS_CYC = 27_679_000   // 1 s of the 27.679 MHz clock
+) (
   input  wire CLK,   // J3: 100 MHz
   // VGA through the Olimex iCE40-IO add-on board (3 bits per colour)
   output wire [2:0] VGA_R, VGA_G, VGA_B,
@@ -25,18 +39,48 @@ module ice40hx8k_evb (
   // VT52 monitor signals, 15.36 kHz (GPIO header pins 5, 7, 9)
   output wire VT_VID, VT_HSYNC, VT_VSYNC,
   // PS/2 keyboard (iCE40-IO: G1, J5)
-  inout  wire PS2_CLK, PS2_DATA
+  inout  wire PS2_CLK, PS2_DATA,
+  // UART on PGM1: pin 3 RxD (L11) into the FPGA, pin 4 TxD (T16) out of it
+  input  wire UART_RXD,
+  output wire UART_TXD,
+  // On-line / off-line: BUT1 (K11, low when pressed), LED1 (M12) = on-line
+  input  wire BUT1,
+  output wire LED1
 );
 
   // ---------------------------------------------------------------- clock
   wire clk_pll, pll_locked;             // 27.679 MHz
   vt52_pll PLL (.clock_in(CLK), .clock_out(clk_pll), .locked(pll_locked));
 
+  // ---------------------------------------------------------------- on-line button
+  // A press counts as long once BUT1 has stayed low for LONG_PRESS_CYC cycles
+  // (bounces restart the count); each long press toggles on_line once.
+  reg  [1:0]  btn_s   = 2'b00;          // BUT1 pressed, into the clock domain
+  reg  [24:0] btn_cnt = 25'd0;
+  reg         btn_long = 1'b0;          // this press already counted
+  reg         on_line  = 1'b1;
+  always @(posedge clk_pll) begin
+    btn_s <= {btn_s[0], ~BUT1};
+    if (!btn_s[1]) begin
+      btn_cnt  <= 25'd0;
+      btn_long <= 1'b0;
+    end else if (!btn_long) begin
+      if (btn_cnt == LONG_PRESS_CYC - 1) begin
+        btn_long <= 1'b1;
+        on_line  <= ~on_line;
+      end else
+        btn_cnt <= btn_cnt + 25'd1;
+    end
+  end
+  assign LED1 = on_line;
+
   // ---------------------------------------------------------------- VT52
   wire sync_l, h_fly_h, vert_h, vid_z_h;
   // No copier: CSF L and CCF L idle high.
 
   vt52_sync #(
+    .S1(3),                             // full duplex, transmit rate follows S2
+    .S2(7),                             // G = 9600 baud
     .ROM_E29("roms/23-124a9.hex"),
     .ROM_E26("roms/23-125a9.hex"),
     .ROM_E37("roms/23-126a9.hex"),
@@ -63,8 +107,9 @@ module ice40hx8k_evb (
     .DP2_LD_RAM_L(), .DP3_CURSOR_H(), .DP1_B_CURSOR_H(),
     .UR(), .UT(), .EOC(), .KEY_CLICK_L(),
     .A(), .D(), .E(), .F(), .G(), .H(), .BB(), .BC(),
-    // J4: serial line idle (marking = REC DATA H low)
-    .REC_DATA_H(1'b0), .TRANS_DATA_L(), .OFF_LINE_L(1'b1),   // S1 = 1: off-line anyway
+    // J4: serial line via PGM1 RxD/TxD (REC DATA H low = mark, TTL idle high)
+    .REC_DATA_H(~UART_RXD), .TRANS_DATA_L(UART_TXD),
+    .OFF_LINE_L(on_line),               // long press on BUT1 toggles
     // J5: keyboard (the keyboard sheet adds its BREAK key)
     .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1),
     .PS2_CLK(PS2_CLK), .PS2_DATA(PS2_DATA),
