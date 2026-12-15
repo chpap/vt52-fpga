@@ -53,7 +53,7 @@ module tb_vt52;
     .DP3_CURSOR_H(CURSOR_H), .DP1_B_CURSOR_H(B_CURSOR_H),
     .UR(UR), .UT(UT), .EOC(EOC), .KEY_CLICK_L(KEY_CLICK_L),
     .A(A), .D(D), .E(E), .F(F), .G(G), .H(H), .BB(BB), .BC(BC),
-    .REC_DATA_H(1'b1), .TRANS_DATA_L(TRANS_DATA_L),
+    .REC_DATA_H(1'b0), .OFF_LINE_L(1'b1), .TRANS_DATA_L(TRANS_DATA_L),
     .CTRL_KEY_L(CTRL_KEY_L), .BRK_KEY_L(1'b1),
     .PC(PC), .LD_PC_L(LD_PC_L), .PC_CLK_L(PC_CLK_L)
   );

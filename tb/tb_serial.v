@@ -27,7 +27,7 @@ module tb_serial;
   vt52 #(.S1(3), .S2(7)) A (
     .OSC(OSC), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
     .CSF_L(1'b1), .CCF_L(1'b1), .COP_L(1'bz), .KEY_UP_H(1'b1),
-    .REC_DATA_H(rec), .CTRL_KEY_L(a_ctrl), .BRK_KEY_L(1'b1),
+    .REC_DATA_H(rec), .OFF_LINE_L(1'b1), .CTRL_KEY_L(a_ctrl), .BRK_KEY_L(1'b1),
     .B_OSC_A(a_bosc), .VSR_LD_H(a_ld), .VID_Z_H(a_vid), .SYNC_L(a_sync), .VERT_H(a_vert),
     .AC(a_ac), .DO(a_do)
   );
@@ -35,7 +35,7 @@ module tb_serial;
   vt52_sync #(.S1(3), .S2(7)) S (
     .CLK(CLK), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
     .CSF_L(1'b1), .CCF_L(1'b1), .COP_L(1'b1), .KEY_UP_H(1'b1),
-    .REC_DATA_H(rec), .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1),
+    .REC_DATA_H(rec), .OFF_LINE_L(1'b1), .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1),
     .B_OSC_A(s_bosc), .VSR_LD_H(s_ld), .SYNC_L(s_sync),
     .AC(s_ac), .DO(s_do),
     .PS2_CLK(s_ps2_clk), .PS2_DATA(s_ps2_data)

@@ -1,10 +1,14 @@
 # Olimex iCE40HX8K-EVB (iCE40HX8K-CT256), from OLIMEX/iCE40HX8K-EVB demo pcf
 set_io CLK J3       # 100 MHz oscillator CR1
+# On-line / off-line: BUT1 (long press toggles, pulled up by R15), LED1 lit while on-line
+set_io BUT1 K11
+set_io LED1 M12
 # Not used yet:
-# set_io BUT1 K11
 # set_io BUT2 P13
-# set_io LED1 M12
 # set_io LED2 R16
+# UART on the PGM1 header: pin 3 RxD (into the FPGA), pin 4 TxD (out)
+set_io UART_RXD L11
+set_io UART_TXD T16
 
 # VGA on the Olimex iCE40-IO add-on (GPIO header), as in the iCE40-IO VGA demos
 set_io VGA_HS J4
@@ -20,7 +24,7 @@ set_io VGA_B[1] H4
 set_io VGA_B[2] G2
 
 # VT52 monitor signals (15.36 kHz) on GPIO header pins 5, 7, 9 (the pins the
-# iCE40-IO routes to its UART header; move them when the serial line gets pins)
+# iCE40-IO routes to its UART header)
 set_io VT_VID E4
 set_io VT_HSYNC B2
 set_io VT_VSYNC F5

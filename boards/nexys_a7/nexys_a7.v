@@ -10,8 +10,15 @@
 //
 // Serial line: the FTDI USB-UART on the PROG/UART micro-USB port (J6), TTL
 // levels (idle high). REC DATA H is low on mark, so the receive line is
-// inverted; TRANS DATA L is already high on mark. Every other vt52 input is
-// tied to a fixed value.
+// inverted; TRANS DATA L is already high on mark. S1 = 3 (full duplex, transmit
+// follows S2) and S2 = G (9600 baud).
+//
+// On-line / off-line: holding the centre button (BTNC) for LONG_PRESS_CYC
+// clock cycles (1 s) toggles the terminal between on-line and off-line, through
+// vt52_sync's OFF_LINE_L input (the same node S1 position 1 grounds). It starts
+// on-line; LED0 is lit while on-line. Short presses do nothing.
+//
+// Every other vt52 input is tied to a fixed value.
 //
 // Video: the VGA connector, made by vga_doubler from the VT52's 15 kHz
 // signals; and the raw VT52 monitor signals (video, H sync, V sync) on Pmod JA
@@ -21,7 +28,9 @@
 //
 // ROM image paths are relative to the directory yosys runs in (the repo root).
 
-module nexys_a7 (
+module nexys_a7 #(
+  parameter LONG_PRESS_CYC = 27_647_000   // 1 s of the 27.647 MHz clock
+) (
   input  wire CLK100MHZ,   // E3
   // VGA connector (4 bits per colour)
   output wire [3:0] VGA_R, VGA_G, VGA_B,
@@ -32,18 +41,45 @@ module nexys_a7 (
   inout  wire PS2_CLK, PS2_DATA,
   // USB-UART bridge (FTDI): C4 = FTDI TX -> FPGA, D4 = FPGA -> FTDI RX
   input  wire UART_TXD_IN,
-  output wire UART_RXD_OUT
+  output wire UART_RXD_OUT,
+  // On-line / off-line: centre button (N17, high when pressed), LED0 (H17) = on-line
+  input  wire BTNC,
+  output wire LED0
 );
 
   // ---------------------------------------------------------------- clock
   wire clk, mmcm_locked;                // 27.647 MHz
   vt52_mmcm MMCM (.clk_in(CLK100MHZ), .clk_out(clk), .locked(mmcm_locked));
 
+  // ---------------------------------------------------------------- on-line button
+  // A press counts as long once BTNC has stayed high for LONG_PRESS_CYC cycles
+  // (bounces restart the count); each long press toggles on_line once.
+  reg  [1:0]  btn_s   = 2'b00;          // BTNC into the clock domain
+  reg  [24:0] btn_cnt = 25'd0;
+  reg         btn_long = 1'b0;          // this press already counted
+  reg         on_line  = 1'b1;
+  always @(posedge clk) begin
+    btn_s <= {btn_s[0], BTNC};
+    if (!btn_s[1]) begin
+      btn_cnt  <= 25'd0;
+      btn_long <= 1'b0;
+    end else if (!btn_long) begin
+      if (btn_cnt == LONG_PRESS_CYC - 1) begin
+        btn_long <= 1'b1;
+        on_line  <= ~on_line;
+      end else
+        btn_cnt <= btn_cnt + 25'd1;
+    end
+  end
+  assign LED0 = on_line;
+
   // ---------------------------------------------------------------- VT52
   wire sync_l, h_fly_h, vert_h, vid_z_h;
   // No copier: CSF L and CCF L idle high.
 
   vt52_sync #(
+    .S1(3),                             // full duplex, transmit rate follows S2
+    .S2(7),                             // G = 9600 baud
     .ROM_E29("roms/23-124a9.hex"),
     .ROM_E26("roms/23-125a9.hex"),
     .ROM_E37("roms/23-126a9.hex"),
@@ -72,6 +108,7 @@ module nexys_a7 (
     .A(), .D(), .E(), .F(), .G(), .H(), .BB(), .BC(),
     // J4: serial line via the USB-UART (REC DATA H low = mark, TTL idle high)
     .REC_DATA_H(~UART_TXD_IN), .TRANS_DATA_L(UART_RXD_OUT),
+    .OFF_LINE_L(on_line),               // long press on BTNC toggles
     // J5: keyboard (the keyboard sheet adds its BREAK key)
     .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1),
     .PS2_CLK(PS2_CLK), .PS2_DATA(PS2_DATA),

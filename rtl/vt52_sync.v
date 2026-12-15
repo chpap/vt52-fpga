@@ -89,6 +89,7 @@ module vt52_sync #(
   // ---- J4: serial line
   input  wire REC_DATA_H,       // J4-5
   output wire TRANS_DATA_L,     // J4-7
+  input  wire OFF_LINE_L,       // not on the board: low = off-line, in parallel with S1 position 1
   // ---- J5: keyboard
   input  wire CTRL_KEY_L,       // J5-1
   input  wire BRK_KEY_L,        // J5-2 (with KB = 1, ANDed with the keyboard's BREAK)
@@ -147,7 +148,7 @@ module vt52_sync #(
     .DO(DO), .M2B(m2b_l), .M2U(m2u_l), .RUFL(ruf_l), .MUX_A(mux_a), .MUX_B(mux_b),
     .DSEL({D, E, F, G, H}), .AC(AC),
     .DI(DI), .B(B), .UR(UR), .UT(UT), .EOC(EOC), .KEY_CLICK_L(KEY_CLICK_L),
-    .REC_DATA_H(REC_DATA_H), .TRANS_DATA_L(TRANS_DATA_L),
+    .REC_DATA_H(REC_DATA_H), .TRANS_DATA_L(TRANS_DATA_L), .OFF_LINE_L(OFF_LINE_L),
     .CTRL_KEY_L(CTRL_KEY_L), .BRK_KEY_L(brk_key_l)
   );
 

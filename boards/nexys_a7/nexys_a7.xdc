@@ -4,7 +4,6 @@ set_property IOSTANDARD LVCMOS33 [get_ports CLK100MHZ]
 create_clock -period 10.000 -name sys_clk_pin [get_ports CLK100MHZ]
 # Not used yet:
 # set_property LOC C12 [get_ports CPU_RESETN]
-# set_property LOC H17 [get_ports {LED[0]}]
 
 # VGA connector
 set_property -dict { PACKAGE_PIN A3 IOSTANDARD LVCMOS33 } [get_ports { VGA_R[0] }]
@@ -32,3 +31,6 @@ set_property -dict { PACKAGE_PIN B2 IOSTANDARD LVCMOS33 PULLUP true } [get_ports
 # USB-UART bridge (FTDI) on the PROG/UART micro-USB port (J6)
 set_property -dict { PACKAGE_PIN C4 IOSTANDARD LVCMOS33 } [get_ports { UART_TXD_IN }]
 set_property -dict { PACKAGE_PIN D4 IOSTANDARD LVCMOS33 } [get_ports { UART_RXD_OUT }]
+# On-line / off-line: centre button (long press toggles), LED0 lit while on-line
+set_property -dict { PACKAGE_PIN N17 IOSTANDARD LVCMOS33 } [get_ports { BTNC }]
+set_property -dict { PACKAGE_PIN H17 IOSTANDARD LVCMOS33 } [get_ports { LED0 }]
