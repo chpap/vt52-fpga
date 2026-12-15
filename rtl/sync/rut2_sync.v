@@ -84,6 +84,9 @@ module rut2_sync #(
   // J4: EIA / 20 mA interface
   input  wire REC_DATA_H,       // J4-5
   output wire TRANS_DATA_L,     // J4-7
+  // Not on the board: a line in parallel with S1 wafer B position 1, so an
+  // FPGA top can switch on-line/off-line at run time. Low = off-line.
+  input  wire OFF_LINE_L,
   // J5: keyboard
   input  wire CTRL_KEY_L,       // J5-1   R20 pull-up
   input  wire BRK_KEY_L         // J5-2   R18 pull-up
@@ -126,7 +129,7 @@ module rut2_sync #(
                 (S1 == 4) ? B300 : (S1 == 5) ? B150 : (S1 == 6) ? B75 : B4800;
   // Wafer B: S1 grounds OFF-LINE L at 1 and local copy at 2; S2 grounds
   // 2 STOP BITS L at B.
-  assign off_line_l = (S1 == 1) ? 1'b0 : 1'b1;
+  assign off_line_l = (S1 == 1) ? 1'b0 : OFF_LINE_L;
   assign fdx_lc_l   = (S1 == 2) ? 1'b0 : 1'b1;
   assign two_sb_l   = (S2 == 2) ? 1'b0 : 1'b1;
 

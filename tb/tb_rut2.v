@@ -20,7 +20,7 @@ module tb_rut2;
   reg        ac_en = 1'b1;
   reg        M2B = 1, M2U = 1, RUFL = 1, MUX_A = 0, MUX_B = 0;
   reg  [4:0] DSEL = 0;
-  reg        RUT3_B = 0, RUT3_C = 0, MODE1_L = 1, REC_DATA_H = 0, BRK_KEY_L = 1;
+  reg        RUT3_B = 0, RUT3_C = 0, MODE1_L = 1, REC_DATA_H = 0, BRK_KEY_L = 1, OFF_LINE_L = 1;
   wire [6:0] AC = ac_en ? ac_drv : 7'bz;
 
   `define RUT2_PORTS(sfx) \
@@ -29,7 +29,7 @@ module tb_rut2;
     .B300(B300), .B150(B150), .B110(B110), .B75(B75), \
     .RUT3_B(RUT3_B), .RUT3_C(RUT3_C), .MODE1_L(MODE1_L), \
     .DO(DO), .M2B(M2B), .M2U(M2U), .RUFL(RUFL), .MUX_A(MUX_A), .MUX_B(MUX_B), \
-    .DSEL(DSEL), .AC(AC), .REC_DATA_H(REC_DATA_H), .BRK_KEY_L(BRK_KEY_L)
+    .DSEL(DSEL), .AC(AC), .REC_DATA_H(REC_DATA_H), .BRK_KEY_L(BRK_KEY_L), .OFF_LINE_L(OFF_LINE_L)
 
   // A: as drawn -- 600 baud, off-line, VT61 keyboard jumpers
   wire [6:0] DI_a; wire [4:0] B_a; wire UR_a, UT_a, EOC_a, KC_a, TD_a, CK_a;
@@ -129,6 +129,13 @@ module tb_rut2;
     `CHECK(ub.serial_in === 1'b1, "on-line: break not looped back")
     `CHECK(ud.serial_in === 1'b0, "local copy: break looped back to SI")
     BRK_KEY_L = 1; #100;
+
+    // ---- OFF LINE L (run-time off-line line, in parallel with S1 position 1)
+    REC_DATA_H = 1; OFF_LINE_L = 0; #100;
+    `CHECK(ub.serial_in === 1'b1 && TD_b === 1'b1, "OFF LINE L low: SI loops SO, no transmit")
+    OFF_LINE_L = 1; #100;
+    `CHECK(ub.serial_in === 1'b0, "OFF LINE L high: back on-line")
+    REC_DATA_H = 0; #100;
 
     // ---- both switches on "the other one": no clock, both pins pulled high
     `CHECK(ud.xclk === 1'b1 && ud.rclk === 1'b1, "S1=2, S2=A: clocks float high")

@@ -64,7 +64,7 @@ module ice40hx8k_evb (
     .UR(), .UT(), .EOC(), .KEY_CLICK_L(),
     .A(), .D(), .E(), .F(), .G(), .H(), .BB(), .BC(),
     // J4: serial line idle (marking = REC DATA H low)
-    .REC_DATA_H(1'b0), .TRANS_DATA_L(),
+    .REC_DATA_H(1'b0), .TRANS_DATA_L(), .OFF_LINE_L(1'b1),   // S1 = 1: off-line anyway
     // J5: keyboard (the keyboard sheet adds its BREAK key)
     .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1),
     .PS2_CLK(PS2_CLK), .PS2_DATA(PS2_DATA),

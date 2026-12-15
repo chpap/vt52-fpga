@@ -41,7 +41,7 @@ module tb_vt52_sync;
     .MODE1_L(a_mode1_l), .DP2_LD_RAM_L(a_ld_ram_l),
     .A(a_rom[7]), .BB(a_rom[6]), .BC(a_rom[5]), .D(a_rom[4]), .E(a_rom[3]),
     .F(a_rom[2]), .G(a_rom[1]), .H(a_rom[0]),
-    .REC_DATA_H(1'b1), .CTRL_KEY_L(a_ctrl_key_l), .BRK_KEY_L(1'b1), .PC(a_pc)
+    .REC_DATA_H(1'b0), .OFF_LINE_L(1'b1), .CTRL_KEY_L(a_ctrl_key_l), .BRK_KEY_L(1'b1), .PC(a_pc)
   );
 
   // ---- sync version
@@ -55,7 +55,7 @@ module tb_vt52_sync;
     .MODE1_L(s_mode1_l), .DP2_LD_RAM_L(s_ld_ram_l),
     .A(s_rom[7]), .BB(s_rom[6]), .BC(s_rom[5]), .D(s_rom[4]), .E(s_rom[3]),
     .F(s_rom[2]), .G(s_rom[1]), .H(s_rom[0]),
-    .REC_DATA_H(1'b1), .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1), .PC(s_pc)
+    .REC_DATA_H(1'b0), .OFF_LINE_L(1'b1), .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1), .PC(s_pc)
   );
 
   // ---- baud clocks (internal nets)

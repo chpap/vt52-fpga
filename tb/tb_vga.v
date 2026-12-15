@@ -20,7 +20,7 @@ module tb_vga;
   vt52_sync S (
     .CLK(CLK), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
     .CSF_L(1'b1), .CCF_L(1'b1), .COP_L(1'b1), .KEY_UP_H(1'b1),
-    .REC_DATA_H(1'b1), .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1),
+    .REC_DATA_H(1'b0), .OFF_LINE_L(1'b1), .CTRL_KEY_L(1'b1), .BRK_KEY_L(1'b1),
     .SYNC_L(SYNC_L), .VERT_H(VERT_H), .VID_Z_H(VID), .H_FLY_H(H_FLY_H), .AC(AC),
     .PS2_CLK(s_ps2_clk), .PS2_DATA(s_ps2_data)
   );
