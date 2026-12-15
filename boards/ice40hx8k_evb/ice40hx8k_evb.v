@@ -81,6 +81,7 @@ module ice40hx8k_evb #(
   vt52_sync #(
     .S1(3),                             // full duplex, transmit rate follows S2
     .S2(7),                             // G = 9600 baud
+    .S3(0),                            // 8n1
     .ROM_E29("roms/23-124a9.hex"),
     .ROM_E26("roms/23-125a9.hex"),
     .ROM_E37("roms/23-126a9.hex"),
