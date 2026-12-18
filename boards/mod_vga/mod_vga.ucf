@@ -1,0 +1,33 @@
+# Olimex MOD-VGA Rev B (XC3S200A-4VQ100C), pins from MOD-VGA-32MB_Rev_B_sch.pdf.
+# All banks are VCCO 3.3 V; the I/Os are not 5 V tolerant.
+
+# 25 MHz oscillator (net 25MHZ, IO_L02P_0/GCLK4)
+NET "CLK25" LOC = "P83" | IOSTANDARD = LVCMOS33;
+NET "CLK25" TNM_NET = "clk25";
+TIMESPEC "TS_clk25" = PERIOD "clk25" 40 ns HIGH 50 %;
+# The DCM's 27.632 MHz CLKFX gets its own PERIOD constraint from this one.
+
+# VGA connector: R1/G1/B1 = 470 ohm (MSB), R2/G2/B2 = 1k, R3/G3/B3 = 1.8k (LSB)
+NET "VGA_R<2>" LOC = "P15" | IOSTANDARD = LVCMOS33;   # R1
+NET "VGA_R<1>" LOC = "P16" | IOSTANDARD = LVCMOS33;   # R2
+NET "VGA_R<0>" LOC = "P19" | IOSTANDARD = LVCMOS33;   # R3
+NET "VGA_G<2>" LOC = "P13" | IOSTANDARD = LVCMOS33;   # G1
+NET "VGA_G<1>" LOC = "P12" | IOSTANDARD = LVCMOS33;   # G2
+NET "VGA_G<0>" LOC = "P10" | IOSTANDARD = LVCMOS33;   # G3
+NET "VGA_B<2>" LOC = "P9"  | IOSTANDARD = LVCMOS33;   # B1
+NET "VGA_B<1>" LOC = "P6"  | IOSTANDARD = LVCMOS33;   # B2
+NET "VGA_B<0>" LOC = "P5"  | IOSTANDARD = LVCMOS33;   # B3
+NET "VGA_HS"   LOC = "P4"  | IOSTANDARD = LVCMOS33;   # HSYNC
+NET "VGA_VS"   LOC = "P3"  | IOSTANDARD = LVCMOS33;   # VSYNC
+
+# PS/2 keyboard: the connector goes to Arduino D6 (DATA) / D7 (CLK) only;
+# wire D7 -> D13 and D6 -> D9. Keyboard jumper on 3.3 V.
+NET "PS2_CLK"  LOC = "P84" | IOSTANDARD = LVCMOS33 | PULLUP;   # SPI_CLK: D13, UEXT-9
+NET "PS2_DATA" LOC = "P88" | IOSTANDARD = LVCMOS33 | PULLUP;   # SPI_CS:  D9 (SJ1), UEXT-10
+
+# Serial line, 3.3 V TTL, for a USB-serial adapter on UEXT (1 = 3.3 V, 2 = GND)
+NET "UART_RXD" LOC = "P86" | IOSTANDARD = LVCMOS33 | PULLUP;   # SPI_MISO: UEXT-7, D12 (adapter TX)
+NET "UART_TXD" LOC = "P85" | IOSTANDARD = LVCMOS33;            # SPI_MOSI: UEXT-8, D11 (adapter RX)
+
+# On-line / off-line button: Arduino D2 to GND
+NET "BTN_L"    LOC = "P78" | IOSTANDARD = LVCMOS33 | PULLUP;   # INT

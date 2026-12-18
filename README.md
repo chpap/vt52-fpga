@@ -47,6 +47,22 @@ larsbrinkhoff/terminal-simulator, character ROM from fritzm/vt52) and converts t
 | tb_typing | "Hi, VT52" typed on the PS/2 keyboard shows on the screen of vt52 and vt52_sync (off-line, the UART loops back): keyboard, microcode scan, UART, RAM, character generator |
 | tb_serial | "Hello, VT52!" sent at 9600 baud, 7E1, into REC DATA H of vt52 and vt52_sync (S1 = 3 on-line, S2 = G): both show it on the screen, through the UART, the microcode and the character generator. Writes `build/serial.pbm` (see [doc/serial-screen.png](doc/serial-screen.png)) |
 
+## Olimex MOD-VGA (Spartan-3A XC3S200A) with Xilinx ISE
+
+```
+./build_ise.sh          # ISE 14.7 (Linux/Windows); XILINX_SETTINGS=<ISE_DS/settings64.sh>
+```
+
+XST, NGDBuild, MAP, PAR, TRCE, BitGen and PROMGen into `build/ise/mod_vga/` (`.bit` for
+JTAG, `.mcs` for the AT45DB041D SPI flash). The board top `boards/mod_vga` takes the
+25 MHz oscillator through a DCM (27.632 MHz); its PS/2 connector is wired to the Arduino
+header only, so PS/2 and the 3.3 V serial line use the SPI/UEXT pins (see `mod_vga.v`).
+
+Fit: a yosys run for the XC3S200A (`synth_xilinx -family xc3sa`) gives about 2900-3500
+LUT4s of the 3584 and 15 of the 16 block RAMs (each 1K x 1 2102 takes a whole RAMB16).
+The microcode and character ROMs alone take about 1350 LUTs because their reads are
+asynchronous, so the design is at or over the limit of this part as it stands.
+
 ## Layout
 
 ```
