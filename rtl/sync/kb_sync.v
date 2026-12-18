@@ -48,7 +48,9 @@ module kb_sync #(
   localparam IDLE = CLK_HZ / 18000;
   reg        ps2_clk_d = 1'b1;
   reg [10:0] ps2_word = 11'b0;
-  reg [$clog2(IDLE + 1) - 1:0] count_idle = 0;
+  // Wide enough for IDLE up to 65535 (CLK_HZ up to 1.18 GHz); a fixed width
+  // instead of $clog2, which XST in ISE 13.x does not accept.
+  reg [15:0] count_idle = 0;
   reg        code_new = 1'b0, code_new_d = 1'b0;
   reg  [7:0] code = 8'h00;
   wire       frame_ok = ~ps2_word[0] & ps2_word[10] & (^ps2_word[9:1]);
