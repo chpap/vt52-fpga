@@ -37,7 +37,8 @@
 
 module dp1_sync #(
   parameter PAGE2 = 1,                  // 0 = VT51 (E39..E45 not fitted)
-  parameter REG_READ = 1                // 1 = block RAM (one CLK read latency)
+  parameter REG_READ = 1,               // 1 = block RAM (one CLK read latency)
+  parameter RAM_PACK = 0                // 1 = each page's seven 2102s as one 1K x 7 memory
 ) (
   input  wire CLK,                      // common system clock (2x dot clock)
   // from DP3
@@ -93,26 +94,53 @@ module dp1_sync #(
   wire [9:0] ra = {DP3_X[0], DP3_X[1], DP3_X[2], DP3_X[3], DP1_A5, DP1_A4,
                    DP3_Y[0], DP3_Y[1], DP1_A1, DP1_A0};
 
-  // page 1: E52 (bit 0) .. E46 (bit 6)
-  i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E46 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[6]), .DOUT(do_p1[6]));
-  i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E47 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[5]), .DOUT(do_p1[5]));
-  i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E48 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[4]), .DOUT(do_p1[4]));
-  i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E49 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[3]), .DOUT(do_p1[3]));
-  i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E50 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[2]), .DOUT(do_p1[2]));
-  i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E51 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[1]), .DOUT(do_p1[1]));
-  i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E52 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[0]), .DOUT(do_p1[0]));
+  // RAM_PACK = 1: the seven chips of a page share every pin but DIN/DOUT, so
+  // they behave as one 1K x 7 RAM; written that way it takes one block RAM per
+  // page instead of one per chip (same function as the instances below).
+  generate if (RAM_PACK) begin : packed
+    reg [6:0] mem_p1 [0:1023];
+    reg [6:0] mem_p2 [0:1023];
+    reg [6:0] r_p1 = 7'h00, r_p2 = 7'h00;
+    integer i;
+    initial for (i = 0; i < 1024; i = i + 1) begin mem_p1[i] = 7'h00; mem_p2[i] = 7'h00; end
+    always @(posedge CLK) begin
+      if (!DP3_PAGE1_SEL_L && !DP2_LD_RAM_L) mem_p1[ra] <= DI;
+      r_p1 <= mem_p1[ra];
+    end
+    wire [6:0] d_p1 = REG_READ ? r_p1 : mem_p1[ra];
+    assign do_p1 = (!DP3_PAGE1_SEL_L && DP2_LD_RAM_L) ? d_p1 : 7'h7F;
+    if (PAGE2) begin : page2
+      always @(posedge CLK) begin
+        if (!DP3_PAGE2_SEL_L && !DP2_LD_RAM_L) mem_p2[ra] <= DI;
+        r_p2 <= mem_p2[ra];
+      end
+      wire [6:0] d_p2 = REG_READ ? r_p2 : mem_p2[ra];
+      assign do_p2 = (!DP3_PAGE2_SEL_L && DP2_LD_RAM_L) ? d_p2 : 7'h7F;
+    end else begin : no_page2
+      assign do_p2 = 7'h7F;
+    end
+  end else begin : chips
+    // page 1: E52 (bit 0) .. E46 (bit 6)
+    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E46 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[6]), .DOUT(do_p1[6]));
+    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E47 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[5]), .DOUT(do_p1[5]));
+    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E48 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[4]), .DOUT(do_p1[4]));
+    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E49 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[3]), .DOUT(do_p1[3]));
+    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E50 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[2]), .DOUT(do_p1[2]));
+    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E51 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[1]), .DOUT(do_p1[1]));
+    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E52 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE1_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[0]), .DOUT(do_p1[0]));
 
-  // page 2: E45 (bit 0) .. E39 (bit 6), deleted for the VT51
-  generate if (PAGE2) begin : page2
-    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E39 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[6]), .DOUT(do_p2[6]));
-    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E40 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[5]), .DOUT(do_p2[5]));
-    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E41 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[4]), .DOUT(do_p2[4]));
-    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E42 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[3]), .DOUT(do_p2[3]));
-    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E43 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[2]), .DOUT(do_p2[2]));
-    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E44 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[1]), .DOUT(do_p2[1]));
-    i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E45 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[0]), .DOUT(do_p2[0]));
-  end else begin : no_page2
-    assign do_p2 = 7'h7F;
+    // page 2: E45 (bit 0) .. E39 (bit 6), deleted for the VT51
+    if (PAGE2) begin : page2
+      i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E39 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[6]), .DOUT(do_p2[6]));
+      i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E40 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[5]), .DOUT(do_p2[5]));
+      i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E41 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[4]), .DOUT(do_p2[4]));
+      i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E42 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[3]), .DOUT(do_p2[3]));
+      i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E43 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[2]), .DOUT(do_p2[2]));
+      i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E44 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[1]), .DOUT(do_p2[1]));
+      i2102_sync #(.REG_READ(REG_READ), .ZOUT(0)) E45 (.CLK(CLK), .A(ra), .CE_N(DP3_PAGE2_SEL_L), .RW_N(DP2_LD_RAM_L), .DIN(DI[0]), .DOUT(do_p2[0]));
+    end else begin : no_page2
+      assign do_p2 = 7'h7F;
+    end
   end endgenerate
 
   // ---------------------------------------------------------------- memory buffer
