@@ -7,8 +7,10 @@ set_io LED1 M12
 # set_io BUT2 P13
 # set_io LED2 R16
 # UART on the PGM1 header: pin 3 RxD (into the FPGA), pin 4 TxD (out)
-set_io UART_RXD L11
-set_io UART_TXD T16
+set_io -pullup yes UART_RXD E4   # GPIO1.5 (PIO3_00) input, from the host's TXD
+set_io UART_TXD B2               # GPIO1.7 (PIO3_01) output, to the host's RXD
+#set_io UART_RXD L11
+#set_io UART_TXD T16
 
 # VGA on the Olimex iCE40-IO add-on (GPIO header), as in the iCE40-IO VGA demos
 set_io VGA_HS J4
@@ -25,9 +27,12 @@ set_io VGA_B[2] G2
 
 # VT52 monitor signals (15.36 kHz) on GPIO header pins 5, 7, 9 (the pins the
 # iCE40-IO routes to its UART header)
-set_io VT_VID E4
-set_io VT_HSYNC B2
-set_io VT_VSYNC F5
+set_io VT_VID C1
+set_io VT_HSYNC C2
+set_io VT_VSYNC F4
+#set_io VT_VID E4
+#set_io VT_HSYNC B2
+#set_io VT_VSYNC F5
 # PS/2 keyboard on the iCE40-IO add-on (as in Olimex's ice40-io-video demo)
 set_io -pullup yes PS2_CLK G1
 set_io -pullup yes PS2_DATA J5
