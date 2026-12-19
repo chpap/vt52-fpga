@@ -1,9 +1,10 @@
 // ice40hx8k_evb -- VT52 on the Olimex iCE40HX8K-EVB (iCE40HX8K-CT256).
 //
 // Built from vt52_sync, the synchronous version: the board's 100 MHz oscillator
-// (CR1, FPGA pin J3) feeds an iCE40 PLL whose 27.679 MHz output is the common
+// (CR1, FPGA pin J3) feeds two cascaded iCE40 PLLs whose 27.648 MHz output
+// (27.6476 MHz, 15.6 ppm low; see vt52_pll.v) is the common
 // clock CLK (2 x dot clock); vt52_sync halves it to stand in for the VT52's E1
-// 13.824 MHz crystal oscillator (13.839 MHz here, +0.11 %).
+// 13.824 MHz crystal oscillator.
 //
 // Keyboard: a PS/2 keyboard on the iCE40-IO add-on's PS/2 connector, read by the keyboard sheet
 // (kb_sync inside vt52_sync).
@@ -30,7 +31,7 @@
 // ROM image paths are relative to the directory yosys runs in (the repo root).
 
 module ice40hx8k_evb #(
-  parameter LONG_PRESS_CYC = 27_679_000   // 1 s of the 27.679 MHz clock
+  parameter LONG_PRESS_CYC = 27_648_000   // 1 s of the 27.648 MHz clock
 ) (
   input  wire CLK,   // J3: 100 MHz
   // VGA through the Olimex iCE40-IO add-on board (3 bits per colour)
@@ -49,7 +50,7 @@ module ice40hx8k_evb #(
 );
 
   // ---------------------------------------------------------------- clock
-  wire clk_pll, pll_locked;             // 27.679 MHz
+  wire clk_pll, pll_locked;             // 27.648 MHz (27.6476)
   vt52_pll PLL (.clock_in(CLK), .clock_out(clk_pll), .locked(pll_locked));
 
   // ---------------------------------------------------------------- on-line button
