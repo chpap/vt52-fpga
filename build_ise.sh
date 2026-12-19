@@ -106,29 +106,29 @@ run
 EOF
 
 echo "== XST"
-xst -intstyle silent -ifn "$out/$board.xst" -ofn "$out/$board.syr"
+xst -intstyle ise -ifn "$out/$board.xst" -ofn "$out/$board.syr"
 
 echo "== NGDBuild"
-ngdbuild -intstyle silent -dd "$out/ngo" -nt timestamp -uc "$bdir/$board.ucf" \
+ngdbuild -intstyle ise -dd "$out/ngo" -nt timestamp -uc "$bdir/$board.ucf" \
   -p $part "$out/$board.ngc" "$out/$board.ngd"
 
 echo "== MAP"
 # shellcheck disable=SC2086
-map -intstyle silent -w -p $part -cm area -ir off -pr off $ISE_OPTS_MAP \
+map -intstyle ise -w -p $part -cm area -ir off -pr off $ISE_OPTS_MAP \
   -o "$out/${board}_map.ncd" "$out/$board.ngd" "$out/$board.pcf"
 
 echo "== PAR"
 # shellcheck disable=SC2086
-par -intstyle silent -w -ol high $ISE_OPTS_PAR \
+par -intstyle ise -w -ol high $ISE_OPTS_PAR \
   "$out/${board}_map.ncd" "$out/$board.ncd" "$out/$board.pcf"
 
 echo "== TRCE"
-trce -intstyle silent -v 3 -s 4 -n 3 -fastpaths -xml "$out/$board.twx" \
+trce -intstyle ise -v 3 -s 4 -n 3 -fastpaths -xml "$out/$board.twx" \
   "$out/$board.ncd" -o "$out/$board.twr" "$out/$board.pcf"
 
 echo "== BitGen"
 # CCLK is the startup clock for SPI flash configuration; unused pins (SRAM, SDRAM, flash) are pulled up.
-bitgen -intstyle silent -w -g StartUpClk:CClk -g UnusedPin:Pullup -g DONE_cycle:4 \
+bitgen -intstyle ise -w -g StartUpClk:CClk -g UnusedPin:Pullup -g DONE_cycle:4 \
   -g GTS_cycle:5 -g GWE_cycle:6 \
   "$out/$board.ncd" "$out/$board.bit" "$out/$board.pcf"
 

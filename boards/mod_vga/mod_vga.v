@@ -90,6 +90,7 @@ module mod_vga #(
     .S1(3),                             // full duplex, transmit rate follows S2
     .S2(7),                             // G = 9600 baud
     .S3(0),                             // 8n1  - 1: 7e1
+    .BRAM(1),                           // ROMs and RAM in block RAM, to fit the XC3S200A
     .ROM_E29("roms/23-124a9.hex"),
     .ROM_E26("roms/23-125a9.hex"),
     .ROM_E37("roms/23-126a9.hex"),

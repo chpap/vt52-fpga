@@ -14,6 +14,9 @@
 `define KEY_INIT 1'b1
 `define TB_NAME "tb_vt52_sync"
 `endif
+`ifndef BRAM_TB
+`define BRAM_TB 0
+`endif
 `ifndef MS
 `define MS 25
 `endif
@@ -47,7 +50,7 @@ module tb_vt52_sync;
   // ---- sync version
   wire [9:0] s_pc;  wire [7:0] s_rom;  wire [6:0] s_ac, s_x, s_di;  wire [4:0] s_y, s_b;
   wire s_te, s_horiz, s_x8, s_mode1_l, s_ld_ram_l, s_vid, s_init_l;
-  vt52_sync #(.KB(0)) S (
+  vt52_sync #(.KB(0), .BRAM(`BRAM_TB)) S (
     .CLK(CLK), .DIS_OSC_L(1'b1), .EXT_H(1'b1), .R_INIT_H(1'b0),
     .TE(s_te), .HORIZ_L(s_horiz), .INIT_L(s_init_l), .VID_Z_H(s_vid),
     .CSF_L(CSF_L), .CCF_L(CCF_L), .COP_L(1'b1), .KEY_UP_H(KEY_UP_H),
@@ -94,7 +97,7 @@ module tb_vt52_sync;
   // (the firmware has cleared the screen by then).
   `include "fill_screen.vh"
   `FILL_SCREEN_TASK(fill_a, A)
-  `FILL_SCREEN_TASK(fill_s, S)
+  `FILL_SCREEN_TASK_SYNC(fill_s, S)
   initial begin #(15_000_000); fill_a; fill_s; end
 
   integer i, off, best, nmis, nwmis, n, first;

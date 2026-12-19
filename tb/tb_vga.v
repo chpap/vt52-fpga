@@ -87,7 +87,7 @@ module tb_vga;
 
   // Text on the screen: fill the RAM once the firmware has cleared it.
   `include "fill_screen.vh"
-  `FILL_SCREEN_TASK(fill, S)
+  `FILL_SCREEN_TASK_SYNC(fill, S)
   initial #(35_000_000) fill;
 
   initial begin

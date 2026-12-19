@@ -41,7 +41,7 @@ larsbrinkhoff/terminal-simulator, character ROM from fritzm/vt52) and converts t
 | tb_rut1..3, tb_dp1 | One schematic sheet each (rtl/boards) |
 | tb_vt52 | The whole machine (RUT1-3, DP1-3) running the real microcode for 60 ms, checked instruction by instruction against a reference model written from MAME's vt50.cpp: PC, AC, X, Y, B, mode, every RAM write and every memory buffer load |
 | tb_vga | vt52_sync through the VGA line doubler: 30.72 kHz / 60 Hz timing, every VT52 line shown twice |
-| tb_vt52_sync, tb_vt52_sync_alt | vt52_sync (one clock) next to vt52 (async): instruction and RAM write streams, scan lines, video dots, baud clocks |
+| tb_vt52_sync, tb_vt52_sync_alt, tb_vt52_sync_bram | vt52_sync (one clock; _bram with BRAM = 1) next to vt52 (async): instruction and RAM write streams, scan lines, video dots, baud clocks |
 | tb_chargen | Character generator board (page 42) alone against the ROM, then in the whole machine with text in the screen RAM: every character load is followed dot by dot on VID Z H. Writes one frame to `build/screen.pbm` (see [doc/chargen-screen.png](doc/chargen-screen.png)) |
 | tb_kb | Keyboard sheet kb.v and kb_sync.v from a PS/2 keyboard model: all 84 mapped PC keys close the VT52 switch MAME's vt52.cpp puts them at; left/right Shift and Ctrl, Caps Lock latching, BREAK, Pause, AA |
 | tb_typing | "Hi, VT52" typed on the PS/2 keyboard shows on the screen of vt52 and vt52_sync (off-line, the UART loops back): keyboard, microcode scan, UART, RAM, character generator |
@@ -58,10 +58,12 @@ JTAG, `.mcs` for the AT45DB041D SPI flash). The board top `boards/mod_vga` takes
 25 MHz oscillator through a DCM (27.632 MHz); its PS/2 connector is wired to the Arduino
 header only, so PS/2 and the 3.3 V serial line use the SPI/UEXT pins (see `mod_vga.v`).
 
-Fit: a yosys run for the XC3S200A (`synth_xilinx -family xc3sa`) gives about 2900-3500
-LUT4s of the 3584 and 15 of the 16 block RAMs (each 1K x 1 2102 takes a whole RAMB16).
-The microcode and character ROMs alone take about 1350 LUTs because their reads are
-asynchronous, so the design is at or over the limit of this part as it stands.
+Fit: the board top sets vt52_sync's `BRAM = 1`. The microcode and character ROMs then
+read through a register on CLK (one CLK, 36 ns, in place of the parts' own access time)
+and sit in block RAM, and each page's seven 2102s become one 1K x 7 memory. A yosys run
+for the XC3S200A (`synth_xilinx -family xc3sa`) gives about 1300 of the 3584 LUT4s and
+8 of the 16 block RAMs, against about 3500 LUTs (over the MUXF5 limit) and 15 block RAMs
+with `BRAM = 0`. tb_vt52_sync_bram checks `BRAM = 1` against the asynchronous model.
 
 ## Layout
 

@@ -45,7 +45,8 @@ module rut3_sync #(
   parameter ROM_E29 = "../roms/23-124a9.hex",   // pages 1-2, bits E-H
   parameter ROM_E26 = "../roms/23-125a9.hex",   // pages 1-2, bits A-D
   parameter ROM_E37 = "../roms/23-126a9.hex",   // pages 3-4, bits E-H
-  parameter ROM_E21 = "../roms/23-127a9.hex"    // pages 3-4, bits A-D
+  parameter ROM_E21 = "../roms/23-127a9.hex",   // pages 3-4, bits A-D
+  parameter ROM_REG = 0                         // 1 = PROMs in block RAM (one CLK read latency)
 ) (
   input  wire CLK,              // common system clock (2x dot clock)
   // from RUT1
@@ -86,10 +87,10 @@ module rut3_sync #(
 
   // Open-collector outputs wire-ANDed on the R1..R8 pull-ups: a disabled PROM reads 1s.
   wire [3:0] d29, d26, d37, d21;
-  prom #(.ADDR_W(9), .DATA_W(4), .INIT(ROM_E29)) E29 (.A(ra), .CE_N(1'b0), .D(d29));
-  prom #(.ADDR_W(9), .DATA_W(4), .INIT(ROM_E26)) E26 (.A(ra), .CE_N(1'b0), .D(d26));
-  prom #(.ADDR_W(9), .DATA_W(4), .INIT(ROM_E37)) E37 (.A(ra), .CE_N(1'b0), .D(d37));
-  prom #(.ADDR_W(9), .DATA_W(4), .INIT(ROM_E21)) E21 (.A(ra), .CE_N(1'b0), .D(d21));
+  prom_sync #(.ADDR_W(9), .DATA_W(4), .INIT(ROM_E29), .REG_READ(ROM_REG)) E29 (.CLK(CLK), .A(ra), .CE_N(1'b0), .D(d29));
+  prom_sync #(.ADDR_W(9), .DATA_W(4), .INIT(ROM_E26), .REG_READ(ROM_REG)) E26 (.CLK(CLK), .A(ra), .CE_N(1'b0), .D(d26));
+  prom_sync #(.ADDR_W(9), .DATA_W(4), .INIT(ROM_E37), .REG_READ(ROM_REG)) E37 (.CLK(CLK), .A(ra), .CE_N(1'b0), .D(d37));
+  prom_sync #(.ADDR_W(9), .DATA_W(4), .INIT(ROM_E21), .REG_READ(ROM_REG)) E21 (.CLK(CLK), .A(ra), .CE_N(1'b0), .D(d21));
   assign rom[3:0] = (pc9 ? 4'hF : d29) & (pc9_n ? 4'hF : d37);
   assign rom[7:4] = (pc9 ? 4'hF : d26) & (pc9_n ? 4'hF : d21);
 

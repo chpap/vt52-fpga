@@ -34,7 +34,9 @@ module vt52_sync #(
   parameter ROM_E21 = "../roms/23-127a9.hex",
   // character generator
   parameter ROM_CG  = "../roms/23-002b4.hex",
-  parameter KB      = 1          // 1 = keyboard sheet kb_sync (PS/2), 0 = KEY_UP_H / BRK_KEY_L ports
+  parameter KB      = 1,         // 1 = keyboard sheet kb_sync (PS/2), 0 = KEY_UP_H / BRK_KEY_L ports
+  parameter BRAM    = 0          // 1 = small FPGAs: microcode and character ROMs read through a
+                                 //     register (block RAM, one CLK latency), 2102s packed per page
 ) (
   // ---- system clock, 2 x 13.824 MHz
   input  wire CLK,
@@ -154,7 +156,7 @@ module vt52_sync #(
 
   // ---------------------------------------------------------------- RUT3: ROM and PC
   rut3_sync #(.W1(W1), .W12(W12), .ROM_E29(ROM_E29), .ROM_E26(ROM_E26),
-         .ROM_E37(ROM_E37), .ROM_E21(ROM_E21)) RUT3_S (
+         .ROM_E37(ROM_E37), .ROM_E21(ROM_E21), .ROM_REG(BRAM)) RUT3_S (
     .CLK(CLK),
     .RUT1_TE(TE), .RUT1_TW(TW), .RUT1_TH(TH), .RUT1_TJ(TJ),
     .RUT1_INIT_L(INIT_L), .RUT1_BINIT_L(binit_l),
@@ -165,7 +167,7 @@ module vt52_sync #(
   );
 
   // ---------------------------------------------------------------- DP1: screen RAM, memory buffer
-  dp1_sync #(.PAGE2(PAGE2)) DP1 (
+  dp1_sync #(.PAGE2(PAGE2), .RAM_PACK(BRAM)) DP1 (
     .CLK(CLK),
     .DP3_PAGE1_SEL_L(dp3_page1_sel_l), .DP3_PAGE2_SEL_L(dp3_page2_sel_l),
     .DP3_X(dp3_x), .DP3_Y(dp3_y), .DP3_CURSOR_H(DP3_CURSOR_H),
@@ -221,6 +223,6 @@ module vt52_sync #(
     assign brk_key_l = BRK_KEY_L;
   end endgenerate
 
-  chargen #(.ROM_E1(ROM_CG)) CG (.AC(AC[2:0]), .DO(DO), .CD(CD));
+  chargen_sync #(.ROM_E1(ROM_CG), .REG_READ(BRAM)) CG (.CLK(CLK), .AC(AC[2:0]), .DO(DO), .CD(CD));
 
 endmodule
